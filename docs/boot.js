@@ -2,6 +2,7 @@
 // This site ships with a full copy of the game. live.json names the newest version: the newer files are downloaded, checked against their SHA-256, kept on the device (so they also open offline), and run instead
 // of the shipped ones. If anything about an update fails, the shipped game starts.
 const BUILT = 0;   // live.json next to this file says which version runs; its files lie in f/ under the name of their checksum
+const SHIP = {"v": 63, "files": {"index.html": "5855f9f3891de32ff6a7e5c47ff3d22216221d860b1c2afd9fac553c715a97a9", "data.js": "38baee3c4d5edd8030ca27c96c4c346ce12c40a7aa27d9e79880f0f0480a6210", "map.js": "ef4762e6e4b886d10408277423260be86e92cf29a4525048effa55d08e11d5b5", "world.js": "3a24c58fda9949f1b69a57b57515fc5254d29fef6b8629c6c52b02040c21017d", "sim.js": "7332391ce71dad39dcff988a42139ad8bba16ad72981cfa6ffc8f7a230ba990c", "gfx.js": "b2cc75383cfce1f77e4cfdea4c1b868c2e3779105ecf458b820623aebd4c2944", "models.js": "f74456f494047f7810a64b962d2f3a91f5d484cc57649442c06ea21cc9cfb3dd", "fx.js": "ee5fee97675b2840520b2fc0f5989dc00f2d0f30d219b53576fe79031c02652e", "audio.js": "20c293d0296a8c44c953a7d5e4dedf1f572f43f3888e3e8ddd3e31edbdd4d8d3", "input.js": "9df3fa42fcd90c2f9dec2dd5f17ea6c561e178853e2ec242be9cc934ad98717d", "game.js": "9d72e302bdd5285e0fc93e6854dd4f2bdd23fd1aa0d5eb67fa2307902b599ee6"}};   // the same list as live.json when this file was written: what runs when live.json does not answer. All files of one version always stay together
 // the game's scripts, in an order where each one only imports the ones before it
 const MODS = ['data.js', 'map.js', 'world.js', 'sim.js', 'gfx.js', 'models.js', 'fx.js', 'audio.js', 'input.js', 'game.js'], CORE = ['index.html', ...MODS];
 const Q = new URLSearchParams(location.search), local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -12,7 +13,7 @@ const hex = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256'
 async function blob(sha) {   // one file of an update: from this device if it is already here, else from the server; checked either way
   const key = location.origin + '/__live/' + sha; let c = null;
   try { c = await caches.open('ahiram-live'); const hit = await c.match(key); if (hit) { const b = await hit.arrayBuffer(); if (await hex(b) === sha) return b; } } catch (e) { }
-  const r = await timed(fetch('./f/' + sha), 20000); if (!r.ok) throw new Error('update file: http ' + r.status);
+  let r = null; for (let i = 0; i < 3 && !(r && r.ok); i++) try { r = await timed(fetch('./f/' + sha), 45000); } catch (e) { if (i === 2) throw e; } if (!r.ok) throw new Error('update file: http ' + r.status);
   const b = await r.arrayBuffer(); if (await hex(b) !== sha) throw new Error('update file: wrong checksum');
   try { if (c) await c.put(key, new Response(b.slice(0))); } catch (e) { }
   return b;
@@ -40,8 +41,9 @@ let started = false;
 async function start() {
   let man = null;
   if (Q.get('static') !== '1' && !store(sessionStorage, 'ac_nolive')) {
-    try { const r = await timed(fetch('./live.json', { cache: 'no-store' }), 3500); if (r.ok) { man = await r.json(); store(localStorage, 'ac_live', JSON.stringify(man)); } } catch (e) { }
-    if (!man) try { man = JSON.parse(store(localStorage, 'ac_live') || 'null'); } catch (e) { }   // update server not reachable: the last update this device knows
+    try { const r = await timed(fetch('./live.json', { cache: 'no-store' }), 9000); if (r.ok) { man = await r.json(); store(localStorage, 'ac_live', JSON.stringify(man)); } } catch (e) { }
+    if (!man) try { man = JSON.parse(store(localStorage, 'ac_live') || 'null'); } catch (e) { }
+    if (SHIP && (!man || man.v < SHIP.v)) man = SHIP;   // update server not reachable: the last update this device knows
   }
   if (man && man.v > BUILT && man.files && String(man.v) !== store(localStorage, 'ac_bad')) {
     try { await runLive(man); return; } catch (e) {

@@ -278,7 +278,7 @@ body.list #touch,body.list #zone,body.list #fxbar{opacity:.12}#board{z-index:6}
 .pc svg{display:block;width:74%;height:74%;margin:13%;color:#c9b487;opacity:.35}.pc.on svg{opacity:.95;color:#f0d28c}
 @media (max-height:480px){#lobby .code,#lCode{font-size:clamp(calc(var(--u)*54px),19vh,calc(var(--u)*84px))!important;line-height:1!important}#lobby:has(li:nth-child(5)) .plist li,#lList:has(li:nth-child(5)) li{padding:0 calc(var(--u)*8px);min-height:calc(var(--u)*32px)}#lobby:has(li:nth-child(5)) .sub:last-child{display:none}}
 #pause:not([hidden])~#story,#over:not([hidden])~#story{visibility:hidden}
-@media (min-height:481px) and (max-height:680px) and (min-aspect-ratio:11/10){#title{zoom:.7}}</style>
+@media (min-height:481px) and (max-height:680px) and (min-aspect-ratio:11/10){#title{zoom:.7}}#skipw{position:fixed;left:50%;transform:translateX(-50%);bottom:max(7%,env(safe-area-inset-bottom));z-index:8;background:rgba(10,8,8,.6);border:1px solid rgba(214,190,130,.4);border-radius:6px;color:#e8dcc0;font:400 calc(var(--u)*18px)/1 var(--cut);padding:calc(var(--u)*9px) calc(var(--u)*14px);cursor:pointer}#skipw[hidden]{display:none}#pause:not([hidden])~#skipw{visibility:hidden}@media (max-height:480px){#story{top:7%!important;font-size:calc(var(--u)*16.5px)!important;width:min(calc(var(--u)*460px),56vw)!important}}#cross.dot i{display:none}#cross.dot::after{content:'';position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:rgba(246,240,226,.95);box-shadow:0 0 3px #000}#cross i{box-shadow:0 0 3px #000,0 0 1px #000}</style>
 </head>
 <body>
 <canvas id="c"></canvas>

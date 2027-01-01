@@ -268,7 +268,7 @@ function onMsg(m) {
     case 'drop': break;
     case 'got': banner(DROPS[m.k], '', talking() ? 1.7 : 0); Snd.drop(m.k); if (!talking()) { const v = cfg.voice && VOX.get(fnv(SAY['z_' + m.k][1])); if (v) Snd.overlay(v[1], 1.5); else Snd.yell(m.k === 'blast'); } if (m.k === 'ammo') { for (const it of me.inv) it.res = resOf(it); me.nades = NADE.max; } break;
     case 'msg': if (m.big) banner(m.big, m.text); else feed(m.text); break;
-    case 'story': if (m.k && m.k.startsWith('t_')) { const o = store('ac_inkw') || ''; if (!VOX.has(fnv(tale(m.k) || '')) || (o.includes(m.k) && Math.random() < 0.75)) break; store('ac_inkw', o.includes(m.k) ? o : o + ' ' + m.k); } story(m.title || (WHO[m.who] && WHO[m.who][0]), m.k ? anew(m.k, m.text) : m.text, m.who, m.now); break;
+    case 'story': if (m.k && m.k.startsWith('t_')) { const o = store('ac_inkw') || ''; if (!VOXI.has(fnv(tale(m.k) || '')) || (o.includes(m.k) && Math.random() < 0.75)) break; store('ac_inkw', o.includes(m.k) ? o : o + ' ' + m.k); } story(m.title || (WHO[m.who] && WHO[m.who][0]), m.k ? anew(m.k, m.text) : m.text, m.who, m.now); break;
     case 'boss': Snd.broar(m); wp.shake = Math.min(1.5, wp.shake + 1.1); for (let i = 0; i < 5; i++) fx.dust(m.x + rnd(-1, 1), 0.2, m.z + rnd(-1, 1), 10, 0.3, 0.26, 0.22, 3); break;
     case 'bslam': bossSlam(m); break;
     case 'relic': showPower(m); break;
@@ -395,8 +395,16 @@ const VOX = new Map(), fnv = t => { let h = 0x811c9dc5; for (let i = 0; i < t.le
   } catch (e) { }
 })();
 // the newest telling that has been recorded
-const tale = k => SAY3[k] && VOX.has(fnv(SAY3[k])) ? SAY3[k] : SAY2[k], anew = (k, old) => { const n = tale(k); return n && VOX.has(fnv(n)) ? n : old; };
-(async () => { for (const u of ['https://cdn.jsdelivr.net/gh/charbelouba/ahiram@b7d284e40d13985d08c19e39a67fbffed2e49e6a/snd/story.bin', 'https://raw.githubusercontent.com/charbelouba/ahiram/b7d284e40d13985d08c19e39a67fbffed2e49e6a/snd/story.bin']) try { const r = await fetch(u); if (!r.ok) continue; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), L = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), B = new Uint8Array(b); for (const k in L) VOX.set(k, [L[k][0], B.subarray(4 + n + L[k][1], 4 + n + L[k][1] + L[k][2]), L[k][3]]); return; } catch (e) { } })();
+const tale = k => SAY3[k] || SAY2[k], anew = (k, old) => tale(k) || old;
+const PAGES = 'https://charbelouba.github.io/ahiram/', HOME = /^(localhost|127\.0\.0\.1|charbelouba\.github\.io)$/.test(location.hostname) ? './' : PAGES, VOXI = new Map(), voxP = new Map();
+function voxGet(k) {   // one line; kept on the device for good
+  if (VOX.has(k) || !VOXI.has(k)) return Promise.resolve(); if (voxP.has(k)) return voxP.get(k); const I = VOXI.get(k), key = location.origin + '/__voice/' + k;
+  const p = (async () => { let c = null, b = null; try { c = await caches.open('ahiram-voice'); const h = await c.match(key); if (h) b = await h.arrayBuffer(); } catch (e) { } if (!b) for (const u of [HOME, 'https://raw.githubusercontent.com/charbelouba/ahiram/main/docs/']) try { const r = await fetch(u + 'v/' + k + '.mp3'); if (!r.ok) continue; b = await r.arrayBuffer(); if (b.byteLength < 2000) { b = null; continue; } try { if (c) await c.put(key, new Response(b.slice(0))); } catch (e) { } break; } catch (e) { } if (b) VOX.set(k, [I[0], new Uint8Array(b), I[1] || undefined]); else voxP.delete(k); })(); voxP.set(k, p); return p;
+}
+const voxIn = (async () => { for (const u of [HOME, 'https://raw.githubusercontent.com/charbelouba/ahiram/main/docs/']) try { const r = await fetch(u + 'v/list.json'); if (!r.ok) continue; const L = await r.json(); for (const k in L) VOXI.set(k, L[k]); break; } catch (e) { }
+  const K = ['st_start', 'st_again', 'w_n1', 'w_n2', 'w_n3', 'w_n4', 'w_n5'].filter(k => SAY3[k]), N = getStats().games || 0; for (const k of [N ? 'st_again' : 'st_start', 'w_n' + Math.min(5, N + 1)]) if (SAY3[k]) voxGet(fnv(SAY3[k]));
+  (async () => { await new Promise(r => setTimeout(r, 15000)); const all = [...K, 'w_r2', 'w_r3', 'w_dogs', 'w_r5', ...Object.keys(SAY3)]; for (const k of all) { await voxGet(fnv(SAY3[k])); await new Promise(r => setTimeout(r, 120)); } })();
+})();
 const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } };
 if (TTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { } let opens = 0; const open = () => { if (opens >= 3) return; opens++; voiceOpen = true; try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; said.push(u); speechSynthesis.speak(u); } } catch (e) { } }; for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, open, true); }   // phones only let a page speak after a first touch
 function pickVoice() { if (!voices.length) loadVoices(); const all = voices.filter(v => /^en/i.test(v.lang || '')), loc = all.filter(v => v.localService), en = loc.length ? loc : all; for (const w of [/daniel/i, /uk english male/i, /george/i, /ryan/i, /arthur/i, /guy/i, /david/i, /mark/i, /james/i, /aaron/i, /\bmale\b/i]) { const v = en.find(q => w.test(q.name || '')); if (v) return v; } return en.find(v => /GB|UK/i.test(v.lang)) || en[0] || null; }
@@ -1129,7 +1137,7 @@ const tn = { on: 0, gid: '', lost: {}, done: {}, row: 0, q: [], at: 0, chk: 0, l
 function trialNight(late, gid) { if (tn.on && gid && tn.gid === gid) return; Object.assign(tn, { on: 1, gid, lost: {}, done: {}, row: 0, q: [], at: 0, chk: 0, lair: 0, sea: 0, saw2: 0 }); if (late) for (const t of TRIALS) if (!t.row && !(t.once && t.id !== 'dawn')) tn.lost[t.id] = 1; }
 const trialKit = () => tn.on ? [tn.gid, Object.keys(tn.lost), Object.keys(tn.done), tn.row, tn.lair, tn.sea] : 0;
 function trialBack(k) { if (!Array.isArray(k)) return; const set = L => Object.fromEntries((Array.isArray(L) ? L : []).map(i => [i, 1])); Object.assign(tn, { on: 1, gid: k[0], lost: set(k[1]), done: set(k[2]), row: k[3] | 0, lair: k[4] | 0, sea: k[5] | 0, q: [], chk: 0 }); }
-const trialSay = k => { const s = SAY[k]; if (s && tale(k) && VOX.has(fnv(tale(k)))) story(WHO[s[0]] && WHO[s[0]][0], tale(k), s[0]); };
+const trialSay = k => { const s = SAY[k]; if (s && tale(k) && VOXI.has(fnv(tale(k)))) story(WHO[s[0]] && WHO[s[0]][0], tale(k), s[0]); };
 function trialTick(now) {
   if (!tn.on || !G || phase !== 'play' || !now && T < tn.chk) return; tn.chk = T + 0.25; const L = tn.lost;
   if (Object.keys(names).length > 1) for (const t of TRIALS) if (t.solo) L[t.id] = 1;
@@ -1169,7 +1177,7 @@ const storyQ = []; let storyT = 0, storyEl = null;
 // open, the way down and the end break in (now = 2), and a line that a note broke into is said again afterwards. now = 3: only if nobody has anything to say.
 let storyCur = null, storyRec = false, storyHeard = false, quietT = 0, afterK = null; const talking = () => Snd.left() > 0 || storyT > T && !!storyCur && !!storyCur[2] || Snd.busy() > 0;
 function story(title, text, who, now, again) {
-  if (!text) return; const one = [title || '', text, who || '', now || 0];
+  if (!text) return; const one = [title || '', text, who || '', now || 0]; if (who && cfg.voice) voxIn.then(() => voxGet(fnv(text)));
   if (now === 3) { if (storyT || storyQ.length || Snd.busy() > 0) return; one[3] = 0; }
   if (now === 2) { const c = storyCur, cut = storyT > T; if (cut) { storyT = T; } for (let i = storyQ.length - 1; i >= 0; i--) if (storyQ[i][3] === 2) storyQ.splice(i, 1); if (cut && again && c && !c.rep && storyRec && Snd.left() > 1.2) { const r = c.slice(); r[3] = 0; r.rep = 1; storyQ.unshift(r); } if (cut) hush(); storyQ.unshift(one); return; }
   if (now === 1) { let i = 0; while (i < storyQ.length && storyQ[i][3]) i++; storyQ.splice(i, 0, one); return; }
@@ -1177,6 +1185,8 @@ function story(title, text, who, now, again) {
   if (who === 'keeper' && storyCur && storyCur[2] === 'watch' && storyT > T + 1.5 && Snd.left() > 4) { storyT = T; hush(); }   // he does not wait for the end of a long story
   storyQ.push(one); while (storyQ.length > 6) { const i = storyQ.findIndex(q => !q[3]); storyQ.splice(i < 0 ? 0 : i, 1); }
 }
+// the recording of the next line is still on its way: wait for it a little, rather than showing the words in silence
+let vwK = '', vwT = 0; function voxWait(q) { if (!q || !q[2] || !cfg.voice || !Aud.ok) return false; const k = fnv(q[1]); if (VOX.has(k) || VOXI.size && !VOXI.has(k)) return false; if (vwK !== k) { vwK = k; vwT = performance.now(); } return performance.now() - vwT < 9000; }
 let roundAt = -99, nightAt = 0, skipEl = null;
 // long words come one after the other, a few at a time, at the pace of the voice: the card stays small and the middle of the picture stays free
 function pagesOf(t) { const max = innerHeight < 480 ? 92 : 125, P = [], put = s => { const l = P[P.length - 1]; if (l && l.length + s.length < max) P[P.length - 1] = l + ' ' + s; else P.push(s); }; for (const s of t.match(/[^.!?…]+[.!?…]*["'»”]?/g) || [t]) { const q = s.trim(); if (!q) continue; if (q.length <= max) put(q); else { let l = ''; for (const w of q.split(/\s+/)) { if (l && l.length + w.length > max * 0.9) { P.push(l); l = w; } else l += (l ? ' ' : '') + w; } P.push(l); } } return P.length ? P : [t]; }
@@ -1197,7 +1207,7 @@ function storyTick() {
   if (storyT && T > storyT) { storyEl.style.opacity = 0; if (T > storyT + 0.6) { storyT = 0; storyCur = null; } }
   else if (storyT) { const hid = !!msgT; if (hid !== !!storyEl.hid) { storyEl.hid = hid; storyEl.style.opacity = hid ? 0 : 1; if (hid && !storyRec) storyT += msgT - T + 0.2; } }
   { const k = storyT && !storyEl.hid && innerWidth < 1100 && storyCur ? storyCur[1] : ''; if (k !== (storyEl.fk || '')) { storyEl.fk = k; const f = $('feed'); f.style.marginTop = ''; if (k) f.style.marginTop = Math.max(0, storyEl.offsetTop + storyEl.offsetHeight + 6 - f.offsetTop) + 'px'; } }
-  if (!storyT && !msgT && storyQ.length && phase === 'play' && T >= quietT && !(Snd.busy() > 0.05)) { storyCur = storyQ.shift(); const [a, b, who] = storyCur; storyHeard = false; storyRec = !!(who && cfg.voice && Aud.ok && VOX.get(fnv(b))); storyEl.firstChild.textContent = a; { const p = pagesOf(b), v = storyRec && VOX.get(fnv(b)); storyEl.pg = { p, i: 0, k: 0, t: T, n: p.reduce((s, q) => s + q.length, 0), d: v ? Math.max(1, v[0]) : clamp(3.5 + b.length * 0.055, 5, 15) }; storyEl.lastChild.textContent = p[0]; } storyEl.style.opacity = 1; storyEl.style.borderColor = who === 'watch' ? 'rgba(150,200,170,.5)' : who && who !== 'tell' ? 'rgba(200,90,60,.6)' : 'rgba(214,190,130,.45)'; storyT = T + (who ? speak(who, b) : clamp(3.5 + b.length * 0.055, 5, 15)); }
+  if (!storyT && !msgT && storyQ.length && phase === 'play' && T >= quietT && !(Snd.busy() > 0.05) && !voxWait(storyQ[0])) { storyCur = storyQ.shift(); const [a, b, who] = storyCur; storyHeard = false; storyRec = !!(who && cfg.voice && Aud.ok && VOX.get(fnv(b))); storyEl.firstChild.textContent = a; { const p = pagesOf(b), v = storyRec && VOX.get(fnv(b)); storyEl.pg = { p, i: 0, k: 0, t: T, n: p.reduce((s, q) => s + q.length, 0), d: v ? Math.max(1, v[0]) : clamp(3.5 + b.length * 0.055, 5, 15) }; storyEl.lastChild.textContent = p[0]; } storyEl.style.opacity = 1; storyEl.style.borderColor = who === 'watch' ? 'rgba(150,200,170,.5)' : who && who !== 'tell' ? 'rgba(200,90,60,.6)' : 'rgba(214,190,130,.45)'; storyT = T + (who ? speak(who, b) : clamp(3.5 + b.length * 0.055, 5, 15)); }
 }
 // six things left on walls around the town; each device remembers which ones it has read
 const loreRead = new Set((() => { try { return JSON.parse(localStorage.getItem('ac_lore') || '[]'); } catch (e) { return []; } })());
@@ -1256,7 +1266,7 @@ function drawHud() {
   { const h = `<span class="gx" aria-label="grenades ${me.nades}">${XI.nade.repeat(Math.max(0, Math.min(4, me.nades)))}${XI.nade.replace('<svg', '<svg class="no"').repeat(Math.max(0, 2 - me.nades))}</span>` + (me.dabke ? `<span class="gx">${XI.box}<b>${me.dabke}</b></span>` : '') + (me.khanjar ? XI.khan : '') + (me.shield > 0 ? `<span class="gx">${XI.shield}<b>${Math.ceil(me.shield * 100)}</b></span>` : '') + powerText(it).replace(/^ · /, ''); if (hudC.ax !== h) { hudC.ax = h; $('aExtra').innerHTML = h; } } if (hudC.dab !== !!me.dabke) { hudC.dab = !!me.dabke; $('bDab').hidden = !me.dabke; }
   let h = `<div class="me">${me.pts}</div>`; const O5 = [...others].sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0)).slice(0, In.touch ? 3 : 7); $('pts').classList.toggle('many', others.size > 3); for (const [id, o] of O5) h += `<div><i>${esc(nm(id))}</i>${o.pts || 0}</div>`; if (hudC.pts !== h) { hudC.pts = h; $('pts').innerHTML = h; }
   const low = me.down ? 0.75 : clamp(1 - me.hp / (me.max * 0.6), 0, 0.8); $('vig').style.opacity = Math.max(hurtK * 0.9, low); $('gray').style.opacity = me.down || me.dead ? 1 : 0;
-  $('cross').style.display = wp.ads > 0.5 || wp.revive > T || me.down && !it || me.dead || !it ? 'none' : ''; if (it) $('cross').style.setProperty('--g', (5 + (lerp(WPN[it.id].spread, WPN[it.id].ads, wp.ads) + wp.bloom) * 520 + (Math.hypot(me.vx, me.vz) > 1 ? 5 : 0)) + 'px');
+  { const C = $('cross'), dot = wp.ads > 0.5; C.style.display = me.dead || wp.revive > T || dot && it && WPN[it.id].cls === 'sniper' && wp.ads > 0.85 ? 'none' : ''; if (C.dot !== dot) { C.dot = dot; C.className = dot ? 'dot' : ''; } } if (it) $('cross').style.setProperty('--g', (5 + (lerp(WPN[it.id].spread, WPN[it.id].ads, wp.ads) + wp.bloom) * 520 + (Math.hypot(me.vx, me.vz) > 1 ? 5 : 0)) + 'px');
   $('hitm').style.opacity = hitK; if (hitK <= 0 && hudC.hk) { $('hitm').className = ''; } hudC.hk = hitK > 0;
   trialTick(); sunTick(T); storyTick(); finTick(); loreTick(); bossTick(); forgeTick(Math.min(0.1, T - (forgeTick.t || T))); forgeTick.t = T;
   if (msgT && T > msgT) { $('msg').style.opacity = 0; msgT = 0; } if (zoneT && T > zoneT) { $('zone').style.opacity = 0; zoneT = 0; }
@@ -2292,7 +2302,7 @@ const begin = () => { phase = 'menu'; mark('play'); setTimeout(startDead, 400); 
 (async () => {
   try {
     if (Q.get('static') === '1' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || sessionStorage.getItem('ac_nolive')) return;
-    const r = await fetch('https://raw.githubusercontent.com/charbelouba/ahiram/main/docs/live.json', { cache: 'no-store' }); if (!r.ok) return;
+    const r = await fetch(HOME + 'live.json', { cache: 'no-store' }); if (!r.ok) return;
     const man = await r.json(); if (!man || !(man.v > VER) || !man.files || !/^[0-9a-f]{64}$/.test(man.files['game.js'] || '')) return;
     localStorage.setItem('ac_live', JSON.stringify(man)); if (localStorage.getItem('ac_bad') === String(man.v) || sessionStorage.getItem('ac_upd') === String(man.v)) return;
     sessionStorage.setItem('ac_upd', String(man.v)); $('ver').textContent = 'Version ' + VER + ' — version ' + man.v + ' is ready, loading it…';
