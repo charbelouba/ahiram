@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Publishes the game on GitHub: python3 live/gh.py 59 site "what is new". docs/ = the whole game (GitHub Pages), docs/live.json + docs/f/<sha256> = the version that runs, checked by the page; the old Netlify link gets the same files."""
+import sys, os, hashlib, json, shutil, subprocess, re
+v, S, note = int(sys.argv[1]), sys.argv[2], sys.argv[3]; R = '/home/claude/ac/'; G = '/home/claude/ahiram/'; D = G + 'docs/'; names = ['index.html', 'data.js', 'map.js', 'world.js', 'sim.js', 'gfx.js', 'models.js', 'fx.js', 'audio.js', 'input.js', 'game.js']
+assert f'VER = {v}' in open(R + S + '/data.js', encoding='utf-8').read(); os.makedirs(D + 'f', exist_ok=True)
+old = json.load(open(D + 'live.json')) if os.path.exists(D + 'live.json') else {'v': 0, 'files': {}}; assert v > old['v'] or '--again' in sys.argv; files = {}
+for n in names: b = open(f'{R}{S}/{n}', 'rb').read(); h = hashlib.sha256(b).hexdigest(); files[n] = h; open(D + 'f/' + h, 'wb').write(b); open(D + n, 'wb').write(b)
+keep = set(files.values()) | set(old['files'].values())
+for f in os.listdir(D + 'f'):
+    if f not in keep: os.remove(D + 'f/' + f)
+json.dump({'v': v, 'files': files}, open(D + 'live.json', 'w')); s = open(D + 'sw.js').read(); open(D + 'sw.js', 'w').write(re.sub(r"ahiram-v\d+", f'ahiram-v{v}', s))
+if '--dry' in sys.argv: sys.exit('dry: files written, nothing sent')
+for c in (['add', '-A', 'docs'], ['commit', '-qm', f'Version {v}: {note}'], ['push', '-q', 'origin', 'main']): subprocess.run(['git', '-C', G] + c, check=True)
+print('version', v, 'on GitHub', subprocess.run(['git', '-C', G, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip())

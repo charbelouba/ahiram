@@ -1,0 +1,3 @@
+import { open, sleep } from './lib.mjs'; import fs from 'fs'; const [n, w, h, touch] = process.argv.slice(2); if (touch === '1') process.env.TOUCH = '1';
+const { b, p, errs } = await open('&q=1&surf=128&gate=0', { width: +w, height: +h, hasTouch: touch === '1', isMobile: touch === '1' }); await sleep(2500); const S = async k => fs.writeFileSync(`/tmp/sz_${n}_${k}.jpg`, await p.screenshot({ type: 'jpeg', quality: 80 })); await S('menu');
+await p.evaluate(() => document.querySelector('#bSolo').click()); await p.waitForFunction(() => window.__ac.phase === 'play', { timeout: 250000 }); await sleep(9000); await S('play'); console.log(n, errs.length ? errs.slice(0, 2) : 'NO_ERRORS'); await b.close();
