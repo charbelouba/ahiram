@@ -46,9 +46,9 @@ def mp3(x,ch,br):
 H={}; B=b''
 def put(k,x,ch,br):
     global B; m=mp3(x,ch,br); H[k]=[round(len(x)/SR,2),len(B),len(m)]; B+=m
-for f in('laugh','start0','start1','start2','end0','end1'): x=sf.read(f'mus/{f}.wav')[0]; put('mus_'+f,x,2,'72k')
+for f in('laugh','start0','start1','start2','end0','end1'): x=sf.read(f'mus/{f}.wav')[0]; put('mus_'+f,x*.8,2,'72k')
 m=max(len(v) for v in K.values())
 for i in range(m):
     for k in sorted(K):
-        if i<len(K[k]): x=K[k][i]; put(f'{k}_{i:02d}',x/np.sqrt((x**2).mean())*.14/max(1,np.abs(x/np.sqrt((x**2).mean())*.14).max()/.97),1,'56k')
+        if i<len(K[k]): x=K[k][i]; put(f'{k}_{i:02d}',x/np.sqrt((x**2).mean())*.1/max(1,np.abs(x/np.sqrt((x**2).mean())*.1).max()/.97),1,'56k')
 j=json.dumps(H,separators=(',',':')).encode(); open('dead2.bin','wb').write(struct.pack('<I',len(j))+j+B); print({k:len(v) for k,v in K.items()},len(B))
