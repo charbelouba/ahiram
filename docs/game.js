@@ -151,12 +151,39 @@ const has = p => perks().includes(p);
 
 /* ================= network ================= */
 const PFX = 'ahiram-curse-1-';
-function peerHost(code, cb) {
+// the way round: a small message channel in between, used only when the direct line does not open
+const RLY = /^(localhost|127)/.test(location.hostname) && Q.get("rly") || 'wss://rgwhffmkniluqhhhlmes.supabase.co/realtime/v1/websocket?apikey=sb_publishable_4IykE0oVvMAcnwaaksNbLQ_FeeBpbuk&vsn=1.0.0';
+function relay(code, on, up) {
+  let ws = null, ref = 0, ok = false, dead = false, beat = 0, n = 0; const top = 'realtime:ac-' + code, box = [], put = o => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) { } };
+  const go = () => { if (dead) return; try { ws = new WebSocket(RLY); } catch (e) { return; } ok = false;
+    ws.onopen = () => { put({ topic: top, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [] } }, ref: String(++ref), join_ref: '1' }); clearInterval(beat); beat = setInterval(() => put({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) }), 25000); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.topic !== top) return; if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && !ok) { ok = true; n = 0; if (up) up(); } else if (m.event === 'broadcast' && m.payload && m.payload.payload) on(m.payload.payload); };
+    ws.onclose = () => { clearInterval(beat); ok = false; if (!dead && n++ < 20) setTimeout(go, 1500 + n * 500); }; };
+  const flush = setInterval(() => { if (!ok || !box.length) return; const q = box.splice(0), last = {}; q.forEach((o, i) => { if (o.d && (o.d.t === 's' || o.d.t === 'st')) last[o.to + o.d.t] = i; }); const L = q.filter((o, i) => !(o.d && (o.d.t === 's' || o.d.t === 'st')) || last[o.to + o.d.t] === i); put({ topic: top, event: 'broadcast', payload: { type: 'broadcast', event: 'm', payload: { L } }, ref: String(++ref) }); }, 110);   // everything of a tenth of a second together, and of the positions only the newest
+  go(); return { put: o => { if (box.length < 400) box.push(o); }, get ok() { return ok; }, close() { dead = true; clearInterval(flush); clearInterval(beat); try { ws.close(); } catch (e) { } } };
+}
+function relayHost(code, cb, up) {
+  const known = {}, r = relay(code, m => { for (const o of m.L || []) { if (o.to !== 'host' || typeof o.from !== 'string') continue; if (o.hi) { r.put({ to: o.from, ok: 1 }); if (!known[o.from]) { known[o.from] = 1; cb.conn(o.from, d => r.put({ to: o.from, d: JSON.parse(JSON.stringify(d)) })); } } else if (o.bye) { if (known[o.from]) { delete known[o.from]; cb.close(o.from); } } else if (o.d && known[o.from]) cb.data(o.from, o.d); } }, up); return r;
+}
+function relayJoin(code, cb) {
+  const id = 'r' + Math.random().toString(36).slice(2, 10); let open = false, n = 0; const r = relay(code, m => { for (const o of m.L || []) { if (o.to !== id) continue; if (o.ok) { if (!open) { open = true; cb.open(id); } } else if (o.d) cb.data(o.d); } });
+  const t = setInterval(() => { if (open || n > 14) { clearInterval(t); if (!open) cb.error('none'); return; } if (r.ok) { n++; r.put({ to: 'host', from: id, hi: 1 }); } else n += 0.3; }, 500); return { send(d) { if (open) r.put({ to: 'host', from: id, d: JSON.parse(JSON.stringify(d)) }); }, close() { r.put({ to: 'host', from: id, bye: 1 }); clearInterval(t); setTimeout(() => r.close(), 400); } };
+}
+function peerHost(code, cb0) {   // a room listens on both ways
+  let up = false, err = ''; const cb = { ...cb0, open() { if (!up) { up = true; cb0.open(); } } }, a = directHost(code, { ...cb, error(e) { if (e === 'unavailable-id') return cb0.error(e); err = e; } }), b = relayHost(code, cb0, () => setTimeout(() => { if (!up) cb.open(); }, err ? 100 : 7000)); setTimeout(() => { if (!up && err) cb0.error(err); }, 9500); return { close() { a.close(); b.close(); } };
+}
+function peerJoin(code, cb) {   // the direct line first; after four seconds, or when it says no, the way round as well. Whoever is first stays
+  let way = null, a = null, b = null, no = 0, why = ''; const fail = e => { why = why || e; if (++no >= 2 && !way) cb.error(why); };
+  const round = () => { if (way || b) return; b = relayJoin(code, { open(id) { if (way) return b.close(); way = b; try { a.close(); } catch (e) { } cb.open(id); }, data(d) { if (way === b) cb.data(d); }, error: fail }); };
+  a = Q.get('way') === 'round' ? { send() { }, close() { } } : directJoin(code, { open(id) { if (way) return a.close(); way = a; if (b) b.close(); cb.open(id); }, data(d) { if (way === a) cb.data(d); }, close() { if (way === a) cb.close(); }, error(e) { if (way === a) return cb.error(e); round(); fail(e); } }); const t = setTimeout(round, Q.get('way') === 'round' ? 0 : 4000); if (Q.get('way') === 'round') no = 1;
+  return { send(d) { if (way) way.send(d); }, close() { clearTimeout(t); try { a.close(); } catch (e) { } if (b) b.close(); } };
+}
+function directHost(code, cb) {
   const p = new Peer(PFX + code); p.on('open', () => cb.open());
   p.on('connection', c => { c.on('open', () => cb.conn(c.peer, d => { if (c.open) c.send(d); })); c.on('data', d => cb.data(c.peer, d)); c.on('close', () => cb.close(c.peer)); c.on('error', () => cb.close(c.peer)); });
   p.on('error', e => cb.error(e.type || String(e))); p.on('disconnected', () => { try { p.reconnect(); } catch (e) { } }); let done = false; const w = setInterval(() => { if (done) return; if (p.destroyed) { clearInterval(w); done = true; if (cb.gone) cb.gone(); else if (sim && phase !== 'menu') reopenRoom(code); } else if (p.disconnected && !document.hidden) try { p.reconnect(); } catch (e) { } }, 5000); return { close() { done = true; clearInterval(w); p.destroy(); } };
 }
-function peerJoin(code, cb) {
+function directJoin(code, cb) {
   const p = new Peer(); let c = null;
   p.on('open', id => { c = p.connect(PFX + code, { reliable: true, serialization: 'json' }); c.on('open', () => cb.open(id)); c.on('data', cb.data); c.on('close', () => cb.close()); });
   p.on('error', e => cb.error(e.type || String(e))); return { send(d) { if (c && c.open) c.send(d); }, close() { p.destroy(); } };
@@ -178,7 +205,7 @@ const seenAt = {};
 function hostRecv(id, m) {
   seenAt[id] = performance.now();
   if (m.t === 'hello') {
-    if (m.v !== VER) { if (m.v > VER) feed(`${m.name || 'A friend'} has a newer version. Close the game and open it again: your night and your room are kept.`); return conns[id]({ t: 'bye', old: m.v < VER ? 1 : 0, why: m.v > VER ? `Your game is newer (version ${m.v}) than the host's (version ${VER}). The host has to close the game and open it again. Nothing is lost, and the room stays the same.` : `This room runs version ${VER} of the game and yours is version ${m.v}. Close the game completely and open it again, then join.` }); }
+    if (m.v !== VER) { if (m.v > VER) feed(`${m.name || 'A friend'} has a newer version. Close the game and open it again: your night and your room are kept.`); return conns[id]({ t: 'bye', v: VER, old: m.v < VER ? 1 : 0, why: m.v > VER ? `Your game is newer (version ${m.v}) than the host's (version ${VER}). The host has to close the game and open it again. Nothing is lost, and the room stays the same.` : `This room runs version ${VER} of the game and yours is version ${m.v}. Close the game completely and open it again, then join.` }); }
     if (Object.keys(sim.P).filter(q => !m.pid || sim.P[q].pid !== m.pid).length >= 8) return conns[id]({ t: 'bye', why: 'That room is full (8 players).' });
     for (const q in sim.P) if (m.pid && sim.P[q].pid === m.pid && q !== myId) sim.leave(q); conns[id]({ t: 'welcome', id, code: roomCode }); if (m.pid && sim.comeBack(id, m.name, cleanLook(m.look), m.pid)) { sim.dirty = true; return; }
     sim.addPlayer(id, m.name, cleanLook(m.look)); sim.P[id].pid = m.pid; sim.dirty = true; feed(`${sim.P[id].name} joined`); return;
@@ -209,7 +236,7 @@ function join() {
     close() { if (phase === 'menu' || phase === 'over') return fatal('Lost the connection to the host.'); lostHost(); },
     error(e) { if (phase === 'menu') status(e === 'peer-unavailable' ? 'Room ' + code + ' not found. Check the code — the host must have the game open.' : 'Network error (' + e + '). Try again.'); },
   });
-  setTimeout(() => { if (phase === 'menu' && /Joining/.test($('status').textContent)) status('Still connecting… check the code and your internet.'); }, 9000);
+  setTimeout(() => { if (phase === 'menu' && /Joining/.test($('status').textContent)) status('Still connecting… trying the other way round.'); }, 6000); setTimeout(() => { if (phase === 'menu' && /Joining|Still conn/.test($('status').textContent)) status('The room does not answer. Is the code right, and does the host have the game open on the screen?'); }, 22000);
 }
 function fatal(t) { if (phase === 'menu') return status(t); alert(t); location.reload(); }
 
@@ -223,12 +250,18 @@ function track(m) {   // the records that unlock gun skins
   else if (m.t === 'grant' && RELICS.includes(m.w)) got = bump('scepter'); else if (m.t === 'over') got = bump('games'); else if (m.t === 'bossdead') { got = bump('keeper'); trialEnd('boss'); } else if (m.t === 'boom') lastBlast = { x: m.x, z: m.z, T };
   got.forEach(unlockToast);
 }
+// the room runs another version: this page opens that one and goes in by itself
+function otherVersion(m) {
+  const v = +m.v || +((/host's .version (\d+)/.exec(m.why || '') || /runs version (\d+)/.exec(m.why || '') || [])[1]); if (!v || v === VER || phase !== 'menu' || !window.__acBoot) return false; const n = +(sessionStorage.getItem('ac_hop') || 0); if (n >= 2) return false;
+  try { sessionStorage.setItem('ac_hop', n + 1); sessionStorage.setItem('ac_want', v); sessionStorage.setItem('ac_go', roomCode); } catch (e) { return false; } status(`The room runs version ${v}. Opening that one, then you are in…`); if (net) net.close(); net = null; leaving = true; setTimeout(() => location.reload(), 900); return true;
+}
+function goIn() { const c = sessionStorage.getItem('ac_go'); if (!c) { return; } sessionStorage.removeItem('ac_go'); $('code').value = c; join(); }
 function onMsg(m) {
   track(m);
   switch (m.t) {
-    case 'welcome': myId = m.id; status(''); try { sessionStorage.removeItem('ac_bye'); } catch (e) { } break;
+    case 'welcome': myId = m.id; status(''); try { sessionStorage.removeItem('ac_hop'); } catch (e) { } try { sessionStorage.removeItem('ac_bye'); } catch (e) { } break;
     case 'who': if (net) net.send({ t: 'hello', name: store('ac_name') || 'Player', v: VER, look: cleanLook(look), pid: myPid }); break;
-    case 'bye': status(m.why); if (net) net.close(); net = null; if (phase === 'play') { if (m.old && !sessionStorage.getItem('ac_bye')) { sessionStorage.setItem('ac_bye', '1'); keepGame(); leaving = true; location.reload(); } else { roomCode = ''; awayT = 1; awayEl.t = ''; awayText(m.why); } } break;
+    case 'bye': if (otherVersion(m)) return; status(m.why); if (net) net.close(); net = null; if (phase === 'play') { if (m.old && !sessionStorage.getItem('ac_bye')) { sessionStorage.setItem('ac_bye', '1'); keepGame(); leaving = true; location.reload(); } else { roomCode = ''; awayT = 1; awayEl.t = ''; awayText(m.why); } } break;
     case 'G': applyState(m); break;
     case 's': lastS = performance.now(); applySnap(m); break;
     case 'back': guestBack(m); break;
@@ -1259,6 +1292,13 @@ const PICON = {
 const XI = { nade: cutSign('nade'), box: cutSign('dab'), khan: cutSign('khan'), shield: cutSign('shield') };
 const hudC = {};
 function setText(id, t, cls) { if (hudC[id] !== t) { hudC[id] = t; $(id).textContent = t; } if (cls !== undefined && hudC[id + 'c'] !== cls) { hudC[id + 'c'] = cls; $(id).className = cls; } }
+const aimC = document.createElement('canvas'); aimC.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;forced-color-adjust:none'; aimC.hidden = true; document.body.appendChild(aimC);
+function aimDraw(on, gap) {
+  const show = on && phase === 'play' && !document.body.classList.contains('editing'); if (aimC.hidden === show) aimC.hidden = !show; if (!show) return; if (!aimC.isConnected) document.body.appendChild(aimC);
+  const d = Math.max(1, window.devicePixelRatio || 1), u = Math.max(0.8, Math.min(1.6, innerHeight / 760)), g = Math.round(Math.max(3, Math.min(90, isFinite(gap) ? gap : 12)) * 2) / 2, k = g + '|' + d + '|' + u.toFixed(2); if (aimC.k === k) return; aimC.k = k;
+  const len = 8 * u, S = 2 * Math.ceil(100 + len), n = Math.round(S * d); if (aimC.width !== n) { aimC.width = aimC.height = n; aimC.style.width = aimC.style.height = S + 'px'; } const c = aimC.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S, S); const m = S / 2, L = [[-1, -g - len, 2, len], [-1, g, 2, len], [-g - len, -1, len, 2], [g, -1, len, 2]];
+  c.fillStyle = 'rgba(0,0,0,.75)'; for (const q of L) c.fillRect(m + q[0] - 1, m + q[1] - 1, q[2] + 2, q[3] + 2); c.fillStyle = 'rgb(246,241,228)'; for (const q of L) c.fillRect(m + q[0], m + q[1], q[2], q[3]);
+}
 function drawHud() {
   if (!hintForge && G && G.power && me.pts >= COST.forge && cur() && !cur().up && !WPN[cur().id].quest) { hintForge = true; feed('You can feed the thing in the royal tomb now (in the ruins): it turns the gun in your hands into something far stronger.'); }
   const it = cur();
@@ -1266,7 +1306,7 @@ function drawHud() {
   { const h = `<span class="gx" aria-label="grenades ${me.nades}">${XI.nade.repeat(Math.max(0, Math.min(4, me.nades)))}${XI.nade.replace('<svg', '<svg class="no"').repeat(Math.max(0, 2 - me.nades))}</span>` + (me.dabke ? `<span class="gx">${XI.box}<b>${me.dabke}</b></span>` : '') + (me.khanjar ? XI.khan : '') + (me.shield > 0 ? `<span class="gx">${XI.shield}<b>${Math.ceil(me.shield * 100)}</b></span>` : '') + powerText(it).replace(/^ · /, ''); if (hudC.ax !== h) { hudC.ax = h; $('aExtra').innerHTML = h; } } if (hudC.dab !== !!me.dabke) { hudC.dab = !!me.dabke; $('bDab').hidden = !me.dabke; }
   let h = `<div class="me">${me.pts}</div>`; const O5 = [...others].sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0)).slice(0, In.touch ? 3 : 7); $('pts').classList.toggle('many', others.size > 3); for (const [id, o] of O5) h += `<div><i>${esc(nm(id))}</i>${o.pts || 0}</div>`; if (hudC.pts !== h) { hudC.pts = h; $('pts').innerHTML = h; }
   const low = me.down ? 0.75 : clamp(1 - me.hp / (me.max * 0.6), 0, 0.8); $('vig').style.opacity = Math.max(hurtK * 0.9, low); $('gray').style.opacity = me.down || me.dead ? 1 : 0;
-  { const C = $('cross'), dot = wp.ads > 0.5; C.style.display = me.dead || wp.revive > T || dot && it && WPN[it.id].cls === 'sniper' && wp.ads > 0.85 ? 'none' : ''; if (C.dot !== dot) { C.dot = dot; C.className = dot ? 'dot' : ''; } } if (it) $('cross').style.setProperty('--g', (5 + (lerp(WPN[it.id].spread, WPN[it.id].ads, wp.ads) + wp.bloom) * 520 + (Math.hypot(me.vx, me.vz) > 1 ? 5 : 0)) + 'px');
+  aimDraw(!(wp.ads > 0.5 && !In.latch || wp.revive > T || me.dead || !it), it ? 5 + (lerp(WPN[it.id].spread, WPN[it.id].ads, wp.ads) + wp.bloom) * 520 + (Math.hypot(me.vx, me.vz) > 1 ? 5 : 0) : 10);
   $('hitm').style.opacity = hitK; if (hitK <= 0 && hudC.hk) { $('hitm').className = ''; } hudC.hk = hitK > 0;
   trialTick(); sunTick(T); storyTick(); finTick(); loreTick(); bossTick(); forgeTick(Math.min(0.1, T - (forgeTick.t || T))); forgeTick.t = T;
   if (msgT && T > msgT) { $('msg').style.opacity = 0; msgT = 0; } if (zoneT && T > zoneT) { $('zone').style.opacity = 0; zoneT = 0; }
@@ -2297,11 +2337,11 @@ const begin = () => { phase = 'menu'; mark('play'); setTimeout(startDead, 400); 
     while (performance.now() - t0 < 25000) { const n = P.filter(p => p.isReady()).length; if (n >= P.length) break; lt.textContent = say + ' ' + Math.round(100 * n / P.length) + '%'; if (prepOn) prepOn = prepDead(36); await new Promise(r => setTimeout(r, 6)); }
     for (let i = 0; i < 4; i++) { const a = i * 1.57; cam.position.set(9 + Math.cos(a) * 3, 1.7, 44); cam.rotation.set(0, a, 0); cam.updateMatrixWorld(); wl.update(0, cam); wl.near(cam.position.x, cam.position.z); sky.position.copy(cam.position); drawWorld(true, 0.016); await new Promise(r => setTimeout(r, 4)); }
   } catch (e) { console.warn(e); }
-  begin();
+  begin(); try { if (phase === 'menu') goIn(); } catch (e) { }
 })();
 (async () => {
   try {
-    if (Q.get('static') === '1' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || sessionStorage.getItem('ac_nolive')) return;
+    if (Q.get('static') === '1' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || sessionStorage.getItem('ac_nolive') || sessionStorage.getItem('ac_want')) return;
     const r = await fetch(HOME + 'live.json', { cache: 'no-store' }); if (!r.ok) return;
     const man = await r.json(); if (!man || !(man.v > VER) || !man.files || !/^[0-9a-f]{64}$/.test(man.files['game.js'] || '')) return;
     localStorage.setItem('ac_live', JSON.stringify(man)); if (localStorage.getItem('ac_bad') === String(man.v) || sessionStorage.getItem('ac_upd') === String(man.v)) return;

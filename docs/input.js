@@ -38,7 +38,7 @@ export function clearKey(act, slot) { binds[act][slot] = ''; saveKeys(); }
 const keys = {}; let runOn = false; const actsOf = c => { const r = []; for (const [k] of ACTS) if (binds[k][0] === c || binds[k][1] === c) r.push(k); return r; }, held = a => { const b = binds[a]; return !!(b[0] && keys[b[0]] || b[1] && keys[b[1]]); };
 export function initInput(canvas, $) {
   // The right button aims while it is held. On a touch screen device the "right button" is often a two-finger tap on a touchpad, which cannot be held: there a quick click keeps the sights up until the next one.
-  let rAt = 0, rWas = false, rHeld = false; const hasTouch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+  let rAt = 0, rWas = false, rHeld = false; Object.defineProperty(In, 'latch', { get: () => rHeld }); const hasTouch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
   const press = c => {
     if (!c || keys[c]) return; keys[c] = true; const mouse = c.startsWith('Mouse');
     for (const a of actsOf(c)) {
@@ -52,7 +52,7 @@ export function initInput(canvas, $) {
     if (!keys[c]) return; keys[c] = false; const mouse = c.startsWith('Mouse');
     for (const a of actsOf(c)) {
       if (a === 'fire') { if (!held('fire')) In.fire = false; }
-      else if (a === 'ads' && !In.opt.adsTap) { if (mouse && !rWas && performance.now() - rAt < (hasTouch ? 260 : 70)) rHeld = In.ads = true; else { rHeld = false; if (!held('ads')) In.ads = false; } }
+      else if (a === 'ads' && !In.opt.adsTap) { if (mouse && !rWas && hasTouch && performance.now() - rAt < 260) rHeld = In.ads = true; else { rHeld = false; if (!held('ads')) In.ads = false; } }
     }
   };
   // while the settings wait for a new key, the next key, click or turn of the wheel goes there and nowhere else
