@@ -6,6 +6,9 @@ assert f'VER = {v}' in open(R + S + '/data.js', encoding='utf-8').read(); os.mak
 old = json.load(open(D + 'live.json')) if os.path.exists(D + 'live.json') else {'v': 0, 'files': {}}; assert v > old['v'] or '--again' in sys.argv; files = {}
 for n in names: b = open(f'{R}{S}/{n}', 'rb').read(); h = hashlib.sha256(b).hexdigest(); files[n] = h; open(D + 'f/' + h, 'wb').write(b); open(D + n, 'wb').write(b)
 bt = open(D + 'boot.js').read(); open(D + 'boot.js', 'w').write(re.sub(r'const SHIP = .*?;   //', lambda m: 'const SHIP = ' + json.dumps({'v': v, 'files': files}) + ';   //', bt, flags=re.S)); H = json.load(open(R + 'live/hist.json')) if os.path.exists(R + 'live/hist.json') else []; H = (H + [files])[-8:]; json.dump(H, open(R + 'live/hist.json', 'w'))
+os.makedirs(D + 'm', exist_ok=True); json.dump({'v': v, 'files': files}, open(f'{D}m/{v}.json', 'w')); ms = sorted((int(q[:-5]) for q in os.listdir(D + 'm')), reverse=True)
+for q in ms[8:]: os.remove(f'{D}m/{q}.json')
+H = [json.load(open(f'{D}m/{q}.json'))['files'] for q in ms[:8]]
 keep = set(files.values()) | set(old['files'].values()) | {h for q in H for h in q.values()}
 for f in os.listdir(D + 'f'):
     if f not in keep: os.remove(D + 'f/' + f)
