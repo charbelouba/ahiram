@@ -85,7 +85,9 @@ class S:
         # crumbs away
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
         n,l=cc(coo_matrix((np.ones(len(f)*2),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),shape=(len(v),)*2),directed=False); c=np.bincount(l); ok=c[l[f[:,0]]]>60; f=f[ok]
-        vo,fo=fs.simplify(v.astype(np.float32),f.astype(np.int32),target_count=min(tri,len(f)-4),agg=5); g=lambda A,p,o=1:mc(A,p.T,order=o,mode='nearest')
+        vo,fo=v.astype(np.float32),f.astype(np.int32)
+        for ag in (5,7,9,10,10,10,10):
+            if len(fo)>tri*1.15: vo,fo=fs.simplify(np.ascontiguousarray(vo,np.float32),np.ascontiguousarray(fo,np.int32),target_count=max(40,min(tri,len(fo)-4)),agg=ag); g=lambda A,p,o=1:mc(A,p.T,order=o,mode='nearest')
         u,inv=np.unique(fo.ravel(),return_inverse=True); vo=vo[u]; fo=inv.reshape(-1,3)
         Ds=gf(s.D,.8); N=np.stack([g(np.gradient(Ds,axis=i),vo) for i in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
         fn=np.cross(vo[fo[:,1]]-vo[fo[:,0]],vo[fo[:,2]]-vo[fo[:,0]]); 
