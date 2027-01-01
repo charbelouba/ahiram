@@ -1,0 +1,46 @@
+PROP HUNT - SOUND CREDITS
+
+Animal, baby, laugh, car horn, helicopter and applause recordings
+  Clips from the ESC-50 dataset (K. J. Piczak, https://github.com/karolpiczak/ESC-50), each cut from a
+  recording on freesound.org that its author released as CC0 (public domain):
+  cat1    - tuberatanka, freesound.org sound 110011
+  cat2    - Oneirophile, sound 120160
+  dog     - esperri, sound 118964
+  rooster - fauxpress, sound 44831
+  cow     - felix.blume, sound 163727
+  horn    - cognito perceptu, sound 17124
+  laugh   - dlovere, sound 167571
+  baby    - winsx87, sound 152007
+  helicopter (in d_heli) - dwareing, sound 181071
+  applause (in d_flip)   - freesound, sound 25292
+  hens (in d_chicken)    - felix.blume, sound 187549
+  cow, slowed down (in d_zombie) - felix.blume, sound 163727
+
+Burp, drums, tabla, drum roll, cymbal, swoosh and robot voices
+  Samples shipped with Sonic Pi (https://github.com/sonic-pi-net/sonic-pi, etc/samples), all from
+  freesound.org under CC0 (public domain); the robot voices are by Mehackit (CC0).
+  The breakbeat in d_headspin is Sonic Pi's loop_breakbeat (CC0).
+  The twerk beat (d_twerk) is built from Sonic Pi's drum, cowbell, bass and vinyl samples (bd_808, drum_tom_lo_hard,
+  bass_voxy_hit_c, drum_cowbell, sn_dolf, perc_snap, elec_hi_snare, drum_splash_hard, vinyl_backspin, vinyl_scratch), all CC0.
+
+Reed pipe (dabke tune), trombone ("fail") and choir (T-pose)
+  Notes from the FluidR3_GM soundfont by Frank Wen, as packaged in
+  https://github.com/gleitz/midi-js-soundfonts - Creative Commons Attribution 3.0.
+  The tunes themselves were written for this game.
+
+Fart
+  Not a recording: generated for this game.
+
+All clips were trimmed, levelled and converted to MP3 for the game.
+
+Weapon sounds (w0r ... w6s: one for each weapon look, rifle and shotgun), cut from these public-domain (CC0) recordings on freesound.org:
+  fireworks              - daveincamas, sound 160563; soundmary, sound 117616      (the normal gun: bang and boom)
+  hand claps             - dianadesim, sound 130330                                (slaps)
+  knocks on wood         - RutgerMuller, sound 103999                              (baguette, needle ticks)
+  water splashes, a drop - Adam_N, sounds 164593 and 164594; Elfman-Rox, sound 156907
+  pouring water          - vibe_crc, sound 50625
+  a can being opened     - fuzzpapi, sound 147342; timgormly, sound 144031         (shotgun pump clicks, puffs of air)
+  crackling fire         - sagetyrtle, sound 145774                                (crumbs, frying)
+  plus Sonic Pi's finger snap, snare, swoosh and tabla samples (CC0).
+
+Bomb sounds: every weapon look has its own. They are not separate files: the game mixes each one on the spot from the weapon recordings above.

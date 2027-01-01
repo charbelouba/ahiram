@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14212b">
+<title>Prop Hunt</title>
+<meta name="claude:search" content="Prop Hunt, a 3D hide-and-seek multiplayer browser game in the style of Garry's Mod Prop Hunt. Players create or join a room with a four-letter code; props disguise themselves as chairs, barrels and crates while hunters search and shoot them. Six low-poly maps, an old-town alley with houses you can enter, a desert town, a nightclub, the old souk of Jbeil, a car parts shop and an underwater reef with a shipwreck, with bouncy physics, grenades, dance moves and a hunter you can dress up, and it plays on phone or PC.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Prop Hunt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--ink:#14212b;--sand:#f6ead2;--line:#dccba6;--or:#ff7a1a;--teal:#12a594;--red:#ff5252;--blue:#3aa8ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.hide{display:none!important}
+#menu{position:fixed;inset:0;display:flex;padding:16px;background:rgba(20,33,43,.42);overflow:auto;touch-action:pan-y;z-index:5}
+.card{margin:auto;width:min(430px,100%);background:var(--sand);color:var(--ink);border-radius:22px;padding:22px;box-shadow:0 10px 0 rgba(0,0,0,.28)}
+h1{margin:0 0 2px;font-size:38px;line-height:1;font-weight:900;letter-spacing:-1px}
+h1 span{color:var(--or)}
+.sub{margin:0 0 16px;font-weight:700;opacity:.7;font-size:14px}
+label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;opacity:.65;margin:12px 0 5px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:16px;user-select:text;-webkit-user-select:text}
+.btn{display:block;width:100%;padding:13px;border:0;border-radius:14px;background:var(--or);color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 0 #c85a08;cursor:pointer;margin-top:12px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c85a08}
+.btn.alt{background:var(--teal);box-shadow:0 4px 0 #0c7568}
+.btn.alt:active{box-shadow:0 1px 0 #0c7568}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:2px solid var(--line);font-size:15px}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:stretch}
+.row input{flex:1;text-transform:uppercase;letter-spacing:4px;text-align:center}
+.row .btn{width:auto;margin-top:0;padding:0 22px}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;font-size:12px;font-weight:800;opacity:.5}
+.or:before,.or:after{content:"";flex:1;height:2px;background:var(--line)}
+#status{min-height:20px;margin-top:10px;font-weight:700;font-size:14px;color:#b3410c}
+details{margin-top:12px;font-size:14px;line-height:1.45}
+summary{font-weight:800;cursor:pointer}
+details p{margin:8px 0 0}
+#codeBig{font-size:46px;font-weight:900;letter-spacing:8px;text-align:center;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:8px 0;user-select:text;-webkit-user-select:text}
+#plist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#plist li{background:#fff;border:2px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px}
+#plist li b{color:var(--or);margin-left:6px}
+.opts{display:flex;gap:6px}.opts>div{flex:1;min-width:0}.opts select{padding:10px 6px;font-size:14px}
+.tip{font-size:13px;font-weight:700;opacity:.65;margin-top:10px;line-height:1.4}
+
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud>*{position:absolute}
+.pill{background:rgba(20,33,43,.72);border-radius:14px;padding:7px 12px;font-weight:800;backdrop-filter:blur(4px)}
+#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}
+#phase{font-size:12px;letter-spacing:1px;color:#ffd166}
+#timer{font-size:22px;font-variant-numeric:tabular-nums}
+#counts{font-size:13px;opacity:.9}
+#mebox{top:10px;left:10px;min-width:150px}
+#team{font-size:13px;letter-spacing:.5px}
+body[data-mode=hunter] #team{color:var(--red)} body[data-mode=prop] #team{color:var(--blue)}
+#hpbar{height:9px;border-radius:9px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
+#hpbar i{display:block;height:100%;width:100%;background:#5be37d;border-radius:9px;transition:width .15s}
+#rt{top:10px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:auto}
+#rt button{border:0;border-radius:10px;padding:7px 10px;font-weight:800;font-size:12px;background:rgba(255,255,255,.9);color:var(--ink);cursor:pointer}
+#room{font-size:12px;letter-spacing:2px;pointer-events:none}
+#feed{top:74px;left:10px;display:flex;flex-direction:column;gap:4px;max-width:70vw}
+#feed div{background:rgba(20,33,43,.6);border-radius:9px;padding:4px 9px;font-size:13px;font-weight:700;align-self:flex-start}
+#cross{left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid rgba(255,255,255,.9);border-radius:50%;display:none}
+#cross:after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#fff;border-radius:50%}
+body[data-mode=hunter] #cross{display:block}
+body[data-mode=hunter][data-emote="1"] #cross{display:none}
+#hitm{left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);font-size:34px;font-weight:900;color:#ffd166;opacity:0;transition:opacity .25s}
+#hitm.on{opacity:1;transition:none}
+#hint{left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;text-align:center;max-width:92vw}
+body.touch #hint{bottom:auto;top:58px;font-size:12px}
+#banner{left:50%;top:36%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .4s;width:92vw}
+#banner.on{opacity:1}
+#banner b{display:block;font-size:min(11vw,22vh,74px);font-weight:900;letter-spacing:-1px;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+#banner span{display:block;font-size:17px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.4);white-space:pre-line}
+#blind{inset:0;background:#0d151b;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:28px}
+#blind span{font-size:60px;color:#ffd166}
+#blind small{font-size:14px;opacity:.6;font-weight:700}
+#dmg{inset:0;box-shadow:inset 0 0 120px 30px rgba(255,40,40,.75);opacity:0;transition:opacity .5s}
+#dmg.on{opacity:1;transition:none}
+#touch{inset:0;display:none}
+body.touch #touch{display:block}
+#touch>*{position:absolute;pointer-events:auto}
+#joy{left:calc(26px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);pointer-events:none!important}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.75)}
+.tb{border:0;border-radius:50%;color:#fff;font-weight:900;background:rgba(20,33,43,.6);border:2px solid rgba(255,255,255,.55);touch-action:none}
+.tb.down{background:rgba(255,255,255,.4)}
+#bAct{right:calc(22px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));width:96px;height:96px;font-size:14px;background:rgba(255,122,26,.8)}
+#bJump{right:calc(128px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));width:74px;height:74px;font-size:13px}
+#bTaunt{right:calc(212px + env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:24px}
+@media (orientation:portrait){#bTaunt{right:calc(34px + env(safe-area-inset-right));bottom:calc(228px + env(safe-area-inset-bottom))}}
+#bLock{right:calc(134px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:22px}
+body:not([data-mode=prop]) #bLock{display:none}
+body[data-mode=spec] #bAct,body[data-mode=spec] #bTaunt{display:none}
+#bNade{right:calc(134px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:22px}
+body:not([data-mode=hunter]) #bNade{display:none}
+#bReload{right:calc(206px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:22px}
+@media (orientation:portrait){#bReload{right:calc(106px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom))}}
+body:not([data-mode=hunter]) #bReload,body:not([data-mode=hunter]) #ammo{display:none}
+#ammo{top:62px;left:10px;font-size:13px}
+#bWatch{right:calc(206px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:22px}
+@media (orientation:portrait){#bWatch{right:calc(106px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom))}}
+body:not([data-mode=prop]) #bWatch,body:not([data-lock="1"]) #bWatch{display:none}
+body[data-mode=hunter][data-wt="1"] #cross{width:46px;height:46px;margin:-23px 0 0 -23px}
+#spec{left:50%;bottom:calc(54px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;pointer-events:auto;white-space:nowrap;font-size:13px}
+#spec button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;background:rgba(255,255,255,.9);color:var(--ink);cursor:pointer;touch-action:none}
+body.touch #spec{bottom:auto;top:96px}
+#meter{top:56px;left:50%;transform:translateX(-50%);font-size:13px;text-align:center;min-width:170px}
+body.touch #meter{top:96px}
+#meter i{display:block;height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+#meter i b{display:block;height:100%;width:10%;background:linear-gradient(90deg,#3aa8ff,#ffd166,#ff5252);border-radius:6px;transition:width .4s}
+#wheel{left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(6,min(60px,14vw));gap:6px;padding:10px;background:rgba(20,33,43,.86);border-radius:20px;pointer-events:auto;z-index:4}
+#wheel .wh{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.7}
+#wheel button{height:50px;border:0;border-radius:14px;background:rgba(255,255,255,.93);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;touch-action:manipulation}
+#wheel button span{font-size:21px;line-height:1}
+#wheel button small{font-size:10px;font-weight:800}
+#wheel button:active{background:#ffd166}
+#wheel button.wc{grid-column:1/-1;height:32px;background:rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:13px}
+h2{margin:0 0 8px;font-size:24px;font-weight:900}
+#pv{display:block;width:190px;height:190px;margin:0 auto 4px;background:radial-gradient(circle at 50% 62%,#fff,#e6d7b4);border-radius:18px;border:2px solid var(--line)}
+.srow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.srow>span{flex:0 0 92px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;opacity:.65}
+.srow select{flex:1;padding:9px 10px;font-size:15px}
+.chips{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.chips button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.chips button.on{outline:3px solid var(--or);outline-offset:1px}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+body:not([data-mode=prop]) #wSmoke{visibility:hidden}
+body:not([data-smoke="1"]) #wSmoke{opacity:.35}
+#bSmoke{right:calc(284px + env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:22px}
+@media (orientation:portrait){#bSmoke{right:calc(34px + env(safe-area-inset-right));bottom:calc(298px + env(safe-area-inset-bottom))}}
+body:not([data-smoke="1"]) #bSmoke{display:none}
+#dark{inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 9%,rgba(0,0,0,.95) 30%)}
+.btn.sm{padding:9px 6px;font-size:14px;margin-top:0}
+#fatal{position:fixed;inset:0;z-index:9;background:rgba(13,21,27,.92);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;font-size:20px}
+#fatal .btn{width:auto;padding:12px 28px}
+#duelTip:empty{display:none}
+#duelTip{color:#c2410c;font-weight:700;margin:6px 0 2px}
+.nudge{animation:nudge .5s}
+@keyframes nudge{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+</style>
+</head>
+<body data-mode="spec">
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="hud" class="hide">
+  <div id="blind" class="hide"><div>Props are hiding…</div><span id="blindT">0</span><small>You are a hunter. No peeking.</small></div>
+  <div id="dmg"></div>
+  <div id="top" class="pill"><span id="phase"></span><span id="timer">0:00</span><span id="counts"></span></div>
+  <div id="mebox" class="pill"><div id="team"></div><div id="hpbar"><i></i></div></div>
+  <div id="ammo" class="pill"></div>
+  <div id="rt"><div id="room" class="pill"></div><button id="bSwitch" class="hide"></button><button id="bLobby" class="hide">Back to lobby</button></div>
+  <div id="feed"></div>
+  <div id="cross"></div><div id="hitm">+</div>
+  <div id="banner"><b></b><span></span></div>
+  <div id="dark" class="hide"></div>
+  <div id="meter" class="pill hide"><span id="meterT"></span><i><b id="meterB"></b></i></div>
+  <div id="spec" class="pill hide"><button id="bPrev">◀</button><span id="specName"></span><button id="bNext">▶</button><button id="bFree">Free cam</button></div>
+  <div id="hint" class="pill"></div>
+  <div id="wheel" class="hide"></div>
+  <div id="touch">
+    <div id="joy"><i></i></div>
+    <button id="bAct" class="tb">FIRE</button>
+    <button id="bJump" class="tb">JUMP</button>
+    <button id="bTaunt" class="tb">😜</button>
+    <button id="bLock" class="tb">🔓</button>
+    <button id="bNade" class="tb">💣</button>
+    <button id="bReload" class="tb">🔄</button>
+    <button id="bWatch" class="tb">👁</button>
+    <button id="bSmoke" class="tb">☁️</button>
+  </div>
+</div>
+
+<div id="menu">
+  <div id="home" class="card">
+    <h1>PROP <span>HUNT</span></h1>
+    <p class="sub">Hide as a plastic chair. Get found anyway.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="14" placeholder="Name" autocomplete="off">
+    <button id="bCreate" class="btn">Create a room</button>
+    <div class="or">OR JOIN A FRIEND</div>
+    <div class="row"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button id="bJoin" class="btn alt">Join</button></div>
+    <button id="bSolo" class="btn ghost">Practice alone (offline)</button>
+    <button id="bCustom" class="btn ghost">Your hunter: look and weapon</button>
+    <button id="bInstall" class="btn ghost hide">Install as an app</button>
+    <div id="status"></div>
+    <div id="ver" class="tip"></div>
+    <details>
+      <summary>How to play</summary>
+      <p><b>Props:</b> walk up to any object and turn into it, then hide in plain sight. Survive until the timer runs out. You can double-jump, hop through windows, and old mattresses are trampolines. Lock yourself in place and you can watch the other players while you wait. Once a round you can let off a smoke fart and vanish in the cloud.</p>
+      <p><b>Hunters:</b> wait while the props hide, then find and shoot them. Shooting an innocent object costs you health. When you dance, the view pulls back so you can watch yourself: look around to go round him, shoot to snap back. You get one bomb a round: it explodes on whatever it hits and takes out any prop within about two metres. Pick your look, a rifle or a shotgun, and how the weapon looks before you go in.</p>
+      <p><b>Everyone:</b> the 😜 menu has loud sounds and dance moves, and you can spam them as fast as you like. Record your own sound under Your hunter. <a href="snd/credits.txt" target="_blank" rel="noopener">Sound credits</a>. If you are out, you watch the others.</p>
+      <p><b>PC:</b> WASD move · mouse look · Space jump · click/E become or shoot · G or right-click grenade · Q sounds and moves (keys 1–9 and 0 play the sounds, M your own sound, B dances) · R lock · V watch others · F smoke fart.</p>
+      <p><b>Phone:</b> left thumb moves, drag anywhere on the right to look, buttons on the right. Landscape works best.</p>
+    </details>
+  </div>
+  <div id="lobby" class="card hide">
+    <label>Room code — send this to your friends</label>
+    <div id="codeBig">----</div>
+    <button id="bShare" class="btn ghost">Copy invite link</button>
+    <label for="mapSel">Map</label>
+    <select id="mapSel"></select>
+    <div class="opts">
+      <div><label for="oHunters">Hunters</label><select id="oHunters"><option value="0">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+      <div><label for="oHide">Hiding</label><select id="oHide"><option value="20">20 s</option><option value="28">28 s</option><option value="45">45 s</option><option value="60">60 s</option></select></div>
+      <div><label for="oRound">Round</label><select id="oRound"><option value="150">2:30</option><option value="240">4:00</option><option value="360">6:00</option><option value="480">8:00</option></select></div>
+      <div><label for="oTaunt">Forced noise</label><select id="oTaunt"><option value="20">20 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="0">Off</option></select></div>
+    </div>
+    <div class="opts">
+      <div><label for="oInf">Infection</label><select id="oInf"><option value="0">Off</option><option value="1">On — found props become hunters</option></select></div>
+      <div><label for="oEvents">Random events</label><select id="oEvents"><option value="0">Off</option><option value="1">On — something silly now and then</option></select></div>
+      <div><label for="oLast">Last prop boost</label><select id="oLast"><option value="0">Off</option><option value="1">On — healed, faster, triple jump</option></select></div>
+      <div><label for="oHint">Hunter hint</label><select id="oHint"><option value="0">Off</option><option value="1">Hot / cold meter</option><option value="2">Distance in metres</option></select></div>
+    </div>
+    <div class="opts">
+      <div><label for="oDuel">1v1 (two players)</label><select id="oDuel"><option value="0">Off</option><option value="1">Hide-and-hunt duel — swap sides every round</option><option value="2">Gun duel — shoot each other</option></select></div>
+      <div><label for="oTo">1v1 is won at</label><select id="oTo"><option value="3">3 points</option><option value="5">5 points</option><option value="7">7 points</option><option value="10">10 points</option></select></div>
+    </div>
+    <div id="duelTip" class="tip"></div>
+    <label>Players</label>
+    <ul id="plist"></ul>
+    <button id="bCustom2" class="btn ghost">Your hunter: look and weapon</button>
+    <button id="bStart" class="btn">Start game</button>
+    <button id="bLeave" class="btn ghost">← Main menu (leave this room)</button>
+    <div id="lobbyTip" class="tip"></div>
+  </div>
+  <div id="custom" class="card hide">
+    <h2>Your hunter</h2>
+    <canvas id="pv" width="380" height="380"></canvas>
+    <div id="skinRows"></div>
+    <div class="srow"><span>Your sound</span><div class="two" style="flex:1"><button id="bRec" class="btn ghost sm" type="button">🎤 Record</button><button id="bRecPlay" class="btn ghost sm" type="button">▶ Play</button><button id="bRecDel" class="btn ghost sm" type="button">✕</button></div></div>
+    <div id="recStatus" class="tip"></div>
+    <div class="tip">Rifle: fast single shots. Shotgun: 7 pellets at once, slow, strong up close. Each look has its own rifle and shotgun shape and its own sounds, the bomb included. Every hunter also gets one bomb a round: one hit, one prop out, if it lands close.</div>
+    <div class="two"><button id="bRandom" class="btn ghost">Random</button><button id="bDone" class="btn">Done</button></div>
+  </div>
+</div>
+<div id="fatal" class="hide"><div id="fatalMsg"></div><button class="btn" onclick="location.href=location.pathname">Back to menu</button></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="boot.js"></script>
+</body>
+</html>

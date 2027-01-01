@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tera & Bobo</title>
+<meta name="claude:search" content="Tera & Bobo, a 3D co-op puzzle platform game for two players in the style of It Takes Two. One player is strong, pushes crates and slams through cracked stone; the other double jumps, glides and rides the wind; they need each other to pass each level. Nine levels, from a harbour and a snowy mountain to rice terraces and a volcano at sunrise, played with touch controls on a phone or with a keyboard.">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101426">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+:root{--ink:#fff;--panel:rgba(20,24,40,.72);--accent:#ff5c8a;--accent2:#3b82f6;--gold:#ffd34d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#101426;color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#top{position:absolute;left:10px;top:8px;display:flex;gap:8px;align-items:center;pointer-events:none}
+.pill{background:var(--panel);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px;backdrop-filter:blur(6px)}
+#tools{position:absolute;right:10px;top:8px;display:flex;gap:8px}
+.tool{width:42px;height:42px;border-radius:50%;background:var(--panel);font-size:19px;backdrop-filter:blur(6px)}
+#hint{position:absolute;left:50%;top:58px;transform:translateX(-50%);max-width:min(92vw,560px);text-align:center;background:var(--panel);padding:8px 14px;border-radius:14px;font-size:14.5px;pointer-events:none;transition:opacity .3s}
+#net{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(190,60,60,.85);padding:6px 12px;border-radius:999px;font-size:13px;pointer-events:none}
+#btnA{position:absolute;right:22px;bottom:30px;width:92px;height:92px;border-radius:50%;background:rgba(255,92,138,.82);font-size:30px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#btnA.on{transform:scale(.93);background:rgba(255,130,165,.95)}
+#btnB{position:absolute;right:30px;bottom:136px;width:76px;height:76px;border-radius:50%;background:rgba(242,177,52,.88);font-size:13px;font-weight:800;letter-spacing:.04em;color:#2a1c00;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#btnB.on{transform:scale(.93);background:rgba(255,214,110,.98)}
+#btnCall{position:absolute;right:126px;bottom:26px;width:60px;height:60px;border-radius:50%;background:rgba(59,130,246,.82);font-size:24px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#stick{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
+</style>
+<div id="hud" class="hidden">
+  <div id="top"><span class="pill" id="lvname"></span><span class="pill" id="hearts">♥ 0/0</span><span class="pill" id="time">⏱ 0:00</span><span class="pill hidden" id="codePill"></span></div>
+  <div id="tools">
+    <button class="tool hidden" id="btnSwap" title="Switch character">⇄</button>
+    <button class="tool" id="btnReset" title="Back to checkpoint">↺</button>
+    <button class="tool" id="btnMenu" title="Menu">☰</button>
+  </div>
+  <div id="hint" class="hidden"></div>
+  <div id="net" class="hidden"></div>
+  <div id="stick" class="hidden"><div id="knob"></div></div>
+  <button id="btnCall">💬</button>
+  <button id="btnB">GRAB</button>
+  <button id="btnA">A</button>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;padding:16px;background:linear-gradient(180deg,rgba(16,20,38,.55),rgba(16,20,38,.86));overflow:auto;touch-action:pan-y}
+.card{width:min(94vw,440px);background:rgba(24,28,48,.92);border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.card h1{margin:0 0 2px;font-size:34px;letter-spacing:.5px}
+.card h1 b{color:var(--accent)} .card h1 i{font-style:normal;color:var(--accent2)}
+.card h2{margin:0 0 8px;font-size:22px}
+.sub{opacity:.75;font-size:14px;margin:0 0 14px}
+.who{display:flex;gap:10px;margin:10px 0 14px}
+.who button{flex:1;padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.07);border:2px solid transparent;line-height:1.25}
+.who button b{display:block;font-size:19px}
+.who button span{font-size:12.5px;opacity:.8}
+.who button.sel{border-color:var(--gold);background:rgba(255,211,77,.14)}
+.lv{display:flex;gap:8px;justify-content:center;margin:0 0 14px;flex-wrap:wrap}
+.lv button{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13.5px}
+.lv button.sel{background:var(--gold);color:#222;font-weight:700}
+.lv button:disabled{opacity:.35}
+.big{display:block;width:100%;padding:14px;border-radius:16px;font-size:18px;font-weight:700;margin-top:10px;background:var(--accent)}
+.big.alt{background:rgba(255,255,255,.12);font-weight:600}
+.note{font-size:13px;opacity:.75;margin:10px 0 0;min-height:18px}
+#cardText{font-size:16.5px;margin:6px 0 4px}
+#cardHearts{font-size:20px;color:var(--accent);margin:8px 0 0}
+@media (max-height:470px){
+  .card{width:min(96vw,620px);padding:12px 14px} .card h1{font-size:24px;display:inline} .sub{display:none}
+  .who{margin:8px 0} .who button{padding:7px 6px} .who button span br{display:none} .lv{margin:0 0 8px}
+  .acts{display:flex;gap:10px} .big{margin-top:0;padding:11px;font-size:16px} .note{margin:6px 0 0}
+  #card .big{margin-top:8px}
+}
+.row{display:flex;gap:10px;margin-top:10px;align-items:stretch}
+.row .big{margin-top:0;flex:1}
+#p2pCode{flex:1;min-width:0;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:700 24px system-ui,sans-serif;text-align:center;letter-spacing:6px;text-transform:uppercase;padding:8px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#codePill{pointer-events:auto;background:var(--gold);color:#222;cursor:pointer}
+.stars{margin:-6px 0 8px;font-size:14px;color:var(--gold);min-height:18px}
+.ver{margin:6px 0 0;font-size:11.5px;opacity:.45}
+.lv button{padding:6px 10px;font-size:13px}
+.card.wide{width:min(96vw,640px)}
+#albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:8px 0 4px;max-height:56vh;overflow:auto;touch-action:pan-y}
+.shot{background:#fff;color:#333;border-radius:6px;padding:5px 5px 2px;font-size:11.5px;line-height:1.5}
+.shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px}
+.shot:disabled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);font-size:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1}
+.shot:disabled span{font-size:11.5px}
+.shot span{display:block}
+#polaroid{position:fixed;right:12px;top:60px;z-index:5;transform:rotate(3deg);animation:pop .35s ease-out}
+#polaroid.big{inset:0;right:0;top:0;transform:none;display:flex;align-items:center;justify-content:center;background:rgba(10,12,24,.8)}
+.pol{background:#fff;padding:8px 8px 4px;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.5);width:min(46vw,250px)}
+#polaroid.big .pol{width:min(92vw,620px)}
+.pol img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+.pol p{margin:5px 0 3px;color:#333;font:600 13px/1.2 "Segoe Print","Bradley Hand",cursive,system-ui;text-align:center}
+@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:flash .5s ease-out}
+@keyframes flash{from{opacity:.9}to{opacity:0}}
+@media (max-height:470px){.stars{margin:-4px 0 4px} .ver{display:none} #polaroid{top:54px}}
+@media (max-width:520px){#top{flex-wrap:wrap;max-width:calc(100vw - 166px);row-gap:6px} #hint{top:98px} #polaroid{top:100px}}
+.float{position:fixed;bottom:-40px;font-size:28px;pointer-events:none;animation:up 4s linear forwards}
+@keyframes up{to{transform:translateY(-115vh) rotate(25deg);opacity:.2}}
+</style>
+<div id="menu" class="overlay">
+  <div class="card">
+    <h1><b>Tera</b> &amp; <i>Bobo</i></h1>
+    <p class="sub">A two-player adventure. You need each other to get through.</p>
+    <div class="who">
+      <button id="pickTera"><b>Tera</b><span>Double jump, glide,<br>grapple to golden rings</span></button>
+      <button id="pickBobo"><b>Bobo</b><span>Strong: pushes crates,<br>lifts and throws Tera</span></button>
+    </div>
+    <div class="lv" id="lvPick"></div>
+    <p class="stars" id="starLine"></p>
+    <div class="acts" id="acts"><button class="big" id="playCoop">Play together</button>
+    <button class="big alt" id="playSolo">Practice alone</button>
+    <button class="big alt hidden" id="albumBtn">📷 Album</button></div>
+    <div id="p2p" class="hidden">
+      <button class="big" id="p2pCreate">Create a game</button>
+      <div class="row"><input id="p2pCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="big" id="p2pJoin">Join</button></div>
+      <button class="big alt" id="p2pBack">Back</button>
+    </div>
+    <p class="note" id="menuNote"></p>
+    <p class="ver" id="ver"></p>
+  </div>
+</div>
+<div id="card" class="overlay hidden">
+  <div class="card">
+    <h2 id="cardTitle"></h2>
+    <p id="cardText"></p>
+    <p id="cardHearts"></p>
+    <button class="big" id="cardBtn">Go</button>
+    <button class="big alt hidden" id="cardMenu">Main menu</button>
+  </div>
+</div>
+<div id="album" class="overlay hidden">
+  <div class="card wide">
+    <h2>Album</h2>
+    <p class="sub">Stand together in the white ring of a level to take its photo.</p>
+    <div id="albumGrid"></div>
+    <button class="big alt" id="albumClose">Back</button>
+  </div>
+</div>
+<div id="polaroid" class="hidden"><div class="pol"><img id="polImg" alt="Photo of Tera and Bobo"><p id="polCap"></p></div></div>
+<div id="flash"></div>
+<div id="nogl" class="overlay hidden"><div class="card"><h2>3D graphics are off here</h2><p>This game needs 3D graphics (WebGL). Open it in the Claude app or in Chrome or Safari on your phone.</p></div></div>
+
+<script type="module" src="boot.js"></script>
+</body>
+</html>
