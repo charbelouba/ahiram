@@ -1292,6 +1292,12 @@ const PICON = {
 const XI = { nade: cutSign('nade'), box: cutSign('dab'), khan: cutSign('khan'), shield: cutSign('shield') };
 const hudC = {};
 function setText(id, t, cls) { if (hudC[id] !== t) { hudC[id] = t; $(id).textContent = t; } if (cls !== undefined && hudC[id + 'c'] !== cls) { hudC[id + 'c'] = cls; $(id).className = cls; } }
+// full screen: the whole display, no browser and no taskbar. Who chose it once gets it again with the first click on Play; Esc pauses the night and leaves full screen alone
+{ const D = document, E = D.documentElement, b = $('bFull'), go = E.requestFullscreen || E.webkitRequestFullscreen, out = D.exitFullscreen || D.webkitExitFullscreen, is = () => !!(D.fullscreenElement || D.webkitFullscreenElement), can = !!go && (D.fullscreenEnabled || D.webkitFullscreenEnabled) && !matchMedia('(display-mode: fullscreen)').matches;
+  const enter = () => { if (is()) return; try { const p = go.call(E, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => { }); } catch (e) { } }, () => { }); } catch (e) { } };
+  const show = () => { b.lastElementChild.textContent = is() ? 'Leave full screen' : 'Full screen'; setTimeout(resize, 60); setTimeout(resize, 400); }; if (can) { b.hidden = false; b.onclick = () => { if (is()) { store('ac_full', '0'); try { out.call(D); } catch (e) { } } else { store('ac_full', '1'); enter(); } b.blur(); };
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(ev, show); for (const id of ['bSolo', 'bCreate', 'bJoin', 'bStart', 'bResume', 'bAgain']) $(id).addEventListener('click', () => { if (store('ac_full') === '1') enter(); });
+    addEventListener('keydown', e => { if (e.code === 'Escape' && is() && D.pointerLockElement) D.exitPointerLock(); if (e.code === 'Enter' && e.altKey && !e.repeat) { e.preventDefault(); b.click(); } }); } }
 const aimC = document.createElement('canvas'); aimC.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;forced-color-adjust:none'; aimC.hidden = true; document.body.appendChild(aimC);
 function aimDraw(on, gap) {
   const show = on && phase === 'play' && !document.body.classList.contains('editing'); if (aimC.hidden === show) aimC.hidden = !show; if (!show) return; if (!aimC.isConnected) document.body.appendChild(aimC);
