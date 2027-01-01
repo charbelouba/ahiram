@@ -8,7 +8,7 @@ V=lambda *a:np.array(a,np.float32)
 MAT={'bronze':('#8a6428',1,.34,.8,0),'gold':('#a87c2a',1,.24,.5,0),'oldbronze':('#5c431c',1,.46,.9,0),'iron':('#3a3c40',1,.42,.8,0),'black':('#15161a',1,.38,.7,0),'steel':('#9aa0a8',1,.26,.5,0),'moon':('#8fa0b6',1,.18,.35,0),
  'bone':('#cdbd98',0,.68,0,0),'ivory':('#e0d2b2',0,.36,0,0),'horn':('#4a3a2a',0,.34,0,0),'horntip':('#16110e',0,.28,0,0),'wood':('#4a2c16',0,.5,0,0),'leather':('#3a2014',0,.74,0,0),'skin':('#a07c56',0,.62,0,0),'flesh':('#6a1a16',0,.34,0,0),
  'purple':('#45126a',0,.18,0,0),'pearl':('#c8a6d8',0,.16,0,0),'lapis':('#15366e',0,.24,0,0),'turq':('#1d8a8a',0,.28,0,0),'scale':('#173c40',0,.28,0,0),'scale2':('#2f6a5e',0,.26,0,0),'belly':('#8a8a62',0,.42,0,0),'red':('#6e1414',0,.24,0,0),'rope':('#8a744c',0,.85,0,0),
- 'dye':('#b03cff',0,.2,0,.85),'bolt':('#5cb0ff',0,.2,0,.95),'sick':('#5cf23c',0,.2,0,.85),'cyan':('#1fd0ff',0,.2,0,.9),'ember':('#ff5410',0,.2,0,.95),'sea':('#1fe6c4',0,.2,0,.9),'pale':('#8fb4e6',0,.2,0,.75),'hot':('#ff4ad0',0,.2,0,.85),'sun':('#ffd860',0,.2,0,.8)}
+ 'ancient':('#6e4e1e',1,.5,.12,0),'rust':('#3c1c0e',0,.9,0,0),'wine':('#5a1080',0,.1,0,.22),'paint':('#7a1410',0,.28,0,0),'rubber':('#0e0e10',0,.78,0,0),'glass':('#a8c8be',0,.07,0,0),'cork':('#8a6238',0,.9,0,0),'wax':('#7a1020',0,.3,0,0),'shell':('#c9b49a',0,.5,0,0),'shell2':('#8e6a72',0,.34,0,0),'dye':('#b03cff',0,.2,0,.85),'bolt':('#5cb0ff',0,.2,0,.95),'sick':('#5cf23c',0,.2,0,.85),'cyan':('#1fd0ff',0,.2,0,.9),'ember':('#ff5410',0,.2,0,.95),'sea':('#1fe6c4',0,.2,0,.9),'pale':('#8fb4e6',0,.2,0,.75),'hot':('#ff4ad0',0,.2,0,.85),'sun':('#ffd860',0,.2,0,.8)}
 MN=list(MAT); hexc=lambda h:np.array([int(h[i:i+2],16)/255 for i in(1,3,5)],np.float32)
 L2=lambda *a:np.sqrt(sum(x*x for x in a))
 class S:
@@ -43,8 +43,10 @@ class S:
             mm=max(rr(i/N),rr((i+1)/N)); e=s.box_(np.minimum(P[i],P[i+1])-mm,np.maximum(P[i],P[i+1])+mm,.007+k); loq=tuple(slice(max(0,c.start-g.start),max(0,c.stop-g.start)) for c,g in zip(e,q)); x,y,z=s.grid(e); x=x-A[i,0]; y=y-A[i,1]; z=z-A[i,2]; t=np.clip((x*U[i,0]+y*U[i,1]+z*U[i,2])/LL[i],0,1); T=(i+t)/N
             R=rr(i/N)+(rr((i+1)/N)-rr(i/N))*t; d=L2(x-t*U[i,0],y-t*U[i,1],z-t*U[i,2])-R; B=best[loq]; w=d<B; best[loq]=np.where(w,d,B); bt[loq]=np.where(w,T,bt[loq])
         if disp: best=best+disp(bt)*(best<.01)
-        D=s.D[q]; m=MN.index(mat)
-        if cut: s.M[q]=np.where(-best>D-.0012,m,s.M[q]); s.D[q]=np.maximum(D,-best)
+        D=s.D[q]; m=MN.index(mat) if mat else None
+        if cut:
+            if m is not None: s.M[q]=np.where(-best>D-.0012,m,s.M[q])
+            s.D[q]=np.maximum(D,-best)
         else: w=best<D; s.M[q]=np.where(w,m,s.M[q]); s.T[q]=np.where(w,s.g,s.T[q]); s.D[q]=smin(D,best,k) if k else np.minimum(D,best)
         return s
     def box(s,c,h,mat,r=.002,k=0,rot=None,cut=False,disp=None):
@@ -52,6 +54,11 @@ class S:
         def f(X,Y,Z):
             x,y,z=loc(X,Y,Z,c,R); a,b,e=abs(x)-h[0],abs(y)-h[1],abs(z)-h[2]; d=L2(np.maximum(a,0),np.maximum(b,0),np.maximum(e,0))+np.minimum(np.maximum(a,np.maximum(b,e)),0)-r; return d+disp(x,y,z) if disp else d
         return s.put(c-m,c+m,f,mat,k,cut)
+    def cyl(s,a,b,r,mat,ch=.002,k=0,cut=False,disp=None):   # flat ends, edges broken
+        a=V(*a); b=V(*b); u=b-a; L=float(np.linalg.norm(u)); u=u/L
+        def f(X,Y,Z):
+            x,y,z=X-a[0],Y-a[1],Z-a[2]; t=x*u[0]+y*u[1]+z*u[2]; q=L2(x-t*u[0],y-t*u[1],z-t*u[2])-r+ch; w=abs(t-L/2)-L/2+ch; d=L2(np.maximum(q,0),np.maximum(w,0))+np.minimum(np.maximum(q,w),0)-ch; return d+disp(t/L) if disp else d
+        return s.put(np.minimum(a,b)-r,np.maximum(a,b)+r,f,mat,k,cut)
     def tor(s,c,R0,r,mat,ax=2,k=0,rot=None,disp=None,cut=False,sq=1.):
         c=V(*c); R=rotm(rot); m=R0+r*2
         def f(X,Y,Z):
@@ -88,6 +95,7 @@ class S:
         B=gf(s.D,3.); cur=np.clip((g(B,vo)-g(s.D,vo))/s.h*1.6,-1,1)   # edges light, hollows dark
         C=np.stack([hexc(MAT[k][0]) for k in MN])[m]; X=np.array([MAT[k][1:] for k in MN],np.float32)[m]; w=vo*s.h+s.lo; no=.5+.5*np.sin(w[:,0]*310+np.sin(w[:,2]*190)*2)*np.sin(w[:,1]*270+np.sin(w[:,0]*150)*2)*np.sin(w[:,2]*240)
         gl=X[:,3]>0; sh=np.where(gl,1,(.25+.75*ao)*(1+.45*np.clip(cur,0,1)-.35*np.clip(-cur,0,1))*(.86+.28*no)); dirt=np.where((X[:,0]<.5)&~gl,np.clip(1.15*(1-ao)+.5*np.clip(-cur,0,1)+.25*no-.1,0,1),0)[:,None]; C=C**2.2; C=C*(1-dirt)+C*np.array([.42,.27,.15],np.float32)*dirt; C=np.clip(C*sh[:,None],0,1)**(1/2.2)
+        an=(m==MN.index('ancient')); gr=np.where(an,np.clip(1.7*(1-ao)+1.1*(no-.42)+.6*np.clip(-cur,0,1)-.25*np.clip(cur,0,1)*2,0,1),0); C=np.where(an[:,None],(C**2.2*(1-gr[:,None])+np.array([.075,.235,.175],np.float32)*(.55+.6*no[:,None])*gr[:,None])**(1/2.2),C); pa=(m==MN.index('paint')); ru=np.where(pa,np.clip((np.clip(cur,0,1)*1.4+1.5*(no-.62)+.5*(1-ao)),0,1)>.33,False); C=np.where(ru[:,None],hexc('#5a2a12')*(.6+.7*no[:,None]),C); X[:,0]=np.where(an,1-(gr>.45),X[:,0]); X[:,1]=np.where(an,.42+.42*gr,np.where(ru,.86,X[:,1]))
         rough=np.clip(X[:,1]+.16*(1-ao)+.08*(no-.5)-.08*np.clip(cur,0,1)*X[:,0],.05,1); rough=np.where((X[:,0]<.5)&(m!=MN.index('wood'))&(rough>.445)&(rough<.555),.56,rough); rough=np.where(m==MN.index('wood'),.5,rough); wear=X[:,2]*np.clip(.35+cur,0,1)
         return dict(p=w.astype(np.float32),n=N.astype(np.float32),c=C.astype(np.float32),mr=np.stack([X[:,0],rough,wear],1).astype(np.float32),g=X[:,3].astype(np.float32),f=fo.astype(np.int32),t=t)
 def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b+(a-b)*h-k*h*(1-h)
