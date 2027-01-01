@@ -1,6 +1,6 @@
 // Ahiram's Curse service worker: lets the game be installed and lets playing alone open without internet.
 // Network first, so a new upload is always picked up when the device is online. (Updates from the update server are kept by boot.js, not here.)
-const CACHE = 'ahiram-v59';
+const CACHE = 'ahiram-v60';
 const FILES = ['./', 'index.html', 'boot.js', 'game.js', 'data.js', 'map.js', 'world.js', 'sim.js', 'gfx.js', 'models.js', 'fx.js', 'audio.js', 'input.js', 'manifest.json', 'vendor/three.module.js', 'vendor/peerjs.min.js', 'icon-192.png', 'icon-512.png'];
 // A new upload does NOT take over while a page is open (no skipWaiting, no claim): on iPhone that cut off files that were still loading
 // and the game stopped with "Importing a module script failed". The new worker starts the next time the game is opened.

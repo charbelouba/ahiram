@@ -1,5 +1,5 @@
 // Ahiram's Curse — numbers of the game: weapons, perks, drops, rounds. No graphics here; the host's rules and every player's screen read the same file.
-export const VER = 58;
+export const VER = 60;
 
 // cls decides the model, the sound and how it fires. dmg is per bullet (per pellet for shotguns); head multiplies it on a head hit.
 // up = what the Forge of Kothar turns it into (dmg is a multiplier there).
