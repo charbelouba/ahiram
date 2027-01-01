@@ -9,7 +9,7 @@ import { In, initInput, pollInput, ACTS, binds, keyName, keyOf, bindKey, clearKe
 import { MAP } from './map.js';
 import { openWay, World } from './world.js';
 import { Sim } from './sim.js';
-import { SAY2, SETS, LATE, NIGHTS, EATER, VER, WPN, PERK, DROPS, COST, PLAYER, Z, KNIFE, NADE, START_WPN, RELICS, STORY, LORE, STAIRS, BOSS, INSIDE, starAt, kidAt, POWER, TALL, SAY, PARTS, BUILD, BENCH, SHIELD, LAIR, SEA, PLANK, ROLE, HOUND, JACKAL, TWICE, TRIALS, GIANT, ballTurn, ballAt, ballBody } from './data.js';
+import { SAY3, SAY2, SETS, LATE, NIGHTS, EATER, VER, WPN, PERK, DROPS, COST, PLAYER, Z, KNIFE, NADE, START_WPN, RELICS, STORY, LORE, STAIRS, BOSS, INSIDE, starAt, kidAt, POWER, TALL, SAY, PARTS, BUILD, BENCH, SHIELD, LAIR, SEA, PLANK, ROLE, HOUND, JACKAL, TWICE, TRIALS, GIANT, ballTurn, ballAt, ballBody } from './data.js';
 // our own letters, before anything is written
 try { document.fonts.add(new FontFace('Ahiram Cut', cutFont())); } catch (e) { console.warn(e); } try { dressUI(); } catch (e) { console.warn(e); } for (const [k, n] of [['bFire', 'fire'], ['bFire2', 'fire'], ['bAds', 'ads'], ['bJump', 'jump'], ['bRel', 'rel'], ['bSwap', 'swap'], ['bKnife', 'knife'], ['bNade', 'nade'], ['bPow', 'pow'], ['bDab', 'dab'], ['bLight', 'light'], ['bPause', 'pause'], ['bList', 'list']]) { const e = document.getElementById(k); if (e) e.innerHTML = cutSign(n); }
 
@@ -232,7 +232,7 @@ function onMsg(m) {
     case 'G': applyState(m); break;
     case 's': lastS = performance.now(); applySnap(m); break;
     case 'back': guestBack(m); break;
-    case 'start': if (isHost && !(m.G && m.G.round > 0)) keepOlder(m.G && m.G.gid); startLocal(m); if (!(m.G && m.G.round > 0)) { { const q = getStats().games > 0 ? 'again' : 'start', c = STORY[q]; story(c[0], anew('st_' + q, c[1]), 'tell'); }; talkLoad(); { const n = ++TK.night; const say = i => setTimeout(() => { if (n !== TK.night || phase !== 'play') return; if ((talking() || !CV.size) && i < 12) return say(i + 1); bark('start', { gap: 0 }); }, i ? 1500 : 6000); say(0); } try { if (phase === 'play') storyTick(); } catch (e) { } } break;   // the opening is spoken the moment the game begins
+    case 'start': if (isHost && !(m.G && m.G.round > 0)) keepOlder(m.G && m.G.gid); startLocal(m); if (!(m.G && m.G.round > 0)) { { const q = getStats().games > 0 ? 'again' : 'start', c = STORY[q]; story(c[0], anew('st_' + q, c[1]), 'tell'); }; talkLoad(); { const n = ++TK.night; const say = i => setTimeout(() => { if (n !== TK.night || phase !== 'play') return; if ((talking() || !CV.size) && i < 70) return say(i + 1); bark('start', { gap: 0 }); }, i ? 1500 : 6000); say(0); } try { if (phase === 'play') storyTick(); } catch (e) { } } break;   // the opening is spoken the moment the game begins
     case 'round': {
       if (m.n >= 5) giantWarm(0); setRound(m.n, true); Snd.round(m.special, m.n); if (m.special) bark('dogs', { gap: 6, wait: 5.5 }); else if (m.n > 1) bark('round', { p: 0.55, gap: 10, wait: 7.5 }); me.nades = Math.min(NADE.max, me.nades + 2);
       if (m.special) banner('THE JACKALS OF THE TOMB', 'They are fast. Keep moving.'); else if (m.n === 1) { }
@@ -268,7 +268,7 @@ function onMsg(m) {
     case 'drop': break;
     case 'got': banner(DROPS[m.k], '', talking() ? 1.7 : 0); Snd.drop(m.k); if (!talking()) { const v = cfg.voice && VOX.get(fnv(SAY['z_' + m.k][1])); if (v) Snd.overlay(v[1], 1.5); else Snd.yell(m.k === 'blast'); } if (m.k === 'ammo') { for (const it of me.inv) it.res = resOf(it); me.nades = NADE.max; } break;
     case 'msg': if (m.big) banner(m.big, m.text); else feed(m.text); break;
-    case 'story': if (m.k && m.k.startsWith('t_')) { const o = store('ac_inkw') || ''; if (!VOX.has(fnv(SAY2[m.k] || '')) || (o.includes(m.k) && Math.random() < 0.75)) break; store('ac_inkw', o.includes(m.k) ? o : o + ' ' + m.k); } story(m.title || (WHO[m.who] && WHO[m.who][0]), m.k ? anew(m.k, m.text) : m.text, m.who, m.now); break;
+    case 'story': if (m.k && m.k.startsWith('t_')) { const o = store('ac_inkw') || ''; if (!VOX.has(fnv(tale(m.k) || '')) || (o.includes(m.k) && Math.random() < 0.75)) break; store('ac_inkw', o.includes(m.k) ? o : o + ' ' + m.k); } story(m.title || (WHO[m.who] && WHO[m.who][0]), m.k ? anew(m.k, m.text) : m.text, m.who, m.now); break;
     case 'boss': Snd.broar(m); wp.shake = Math.min(1.5, wp.shake + 1.1); for (let i = 0; i < 5; i++) fx.dust(m.x + rnd(-1, 1), 0.2, m.z + rnd(-1, 1), 10, 0.3, 0.26, 0.22, 3); break;
     case 'bslam': bossSlam(m); break;
     case 'relic': showPower(m); break;
@@ -394,7 +394,9 @@ const VOX = new Map(), fnv = t => { let h = 0x811c9dc5; for (let i = 0; i < t.le
     if (!good(txt)) return; for (const part of txt.split('\n=').slice(1)) { const nl = part.indexOf('\n'), hd = part.slice(0, nl).split(' '); VOX.set(hd[0], [+hd[1], part.slice(nl + 1)]); }
   } catch (e) { }
 })();
-const anew = (k, old) => { const n = SAY2[k]; return n && VOX.has(fnv(n)) ? n : old; };
+// the newest telling that has been recorded
+const tale = k => SAY3[k] && VOX.has(fnv(SAY3[k])) ? SAY3[k] : SAY2[k], anew = (k, old) => { const n = tale(k); return n && VOX.has(fnv(n)) ? n : old; };
+(async () => { for (const u of ['https://cdn.jsdelivr.net/gh/charbelouba/ahiram@b7d284e40d13985d08c19e39a67fbffed2e49e6a/snd/story.bin', 'https://raw.githubusercontent.com/charbelouba/ahiram/b7d284e40d13985d08c19e39a67fbffed2e49e6a/snd/story.bin']) try { const r = await fetch(u); if (!r.ok) continue; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), L = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), B = new Uint8Array(b); for (const k in L) VOX.set(k, [L[k][0], B.subarray(4 + n + L[k][1], 4 + n + L[k][1] + L[k][2]), L[k][3]]); return; } catch (e) { } })();
 const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } };
 if (TTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { } let opens = 0; const open = () => { if (opens >= 3) return; opens++; voiceOpen = true; try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; said.push(u); speechSynthesis.speak(u); } } catch (e) { } }; for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, open, true); }   // phones only let a page speak after a first touch
 function pickVoice() { if (!voices.length) loadVoices(); const all = voices.filter(v => /^en/i.test(v.lang || '')), loc = all.filter(v => v.localService), en = loc.length ? loc : all; for (const w of [/daniel/i, /uk english male/i, /george/i, /ryan/i, /arthur/i, /guy/i, /david/i, /mark/i, /james/i, /aaron/i, /\bmale\b/i]) { const v = en.find(q => w.test(q.name || '')); if (v) return v; } return en.find(v => /GB|UK/i.test(v.lang)) || en[0] || null; }
@@ -1127,7 +1129,7 @@ const tn = { on: 0, gid: '', lost: {}, done: {}, row: 0, q: [], at: 0, chk: 0, l
 function trialNight(late, gid) { if (tn.on && gid && tn.gid === gid) return; Object.assign(tn, { on: 1, gid, lost: {}, done: {}, row: 0, q: [], at: 0, chk: 0, lair: 0, sea: 0, saw2: 0 }); if (late) for (const t of TRIALS) if (!t.row && !(t.once && t.id !== 'dawn')) tn.lost[t.id] = 1; }
 const trialKit = () => tn.on ? [tn.gid, Object.keys(tn.lost), Object.keys(tn.done), tn.row, tn.lair, tn.sea] : 0;
 function trialBack(k) { if (!Array.isArray(k)) return; const set = L => Object.fromEntries((Array.isArray(L) ? L : []).map(i => [i, 1])); Object.assign(tn, { on: 1, gid: k[0], lost: set(k[1]), done: set(k[2]), row: k[3] | 0, lair: k[4] | 0, sea: k[5] | 0, q: [], chk: 0 }); }
-const trialSay = k => { const s = SAY[k]; if (s && SAY2[k] && VOX.has(fnv(SAY2[k]))) story(WHO[s[0]] && WHO[s[0]][0], SAY2[k], s[0]); };
+const trialSay = k => { const s = SAY[k]; if (s && tale(k) && VOX.has(fnv(tale(k)))) story(WHO[s[0]] && WHO[s[0]][0], tale(k), s[0]); };
 function trialTick(now) {
   if (!tn.on || !G || phase !== 'play' || !now && T < tn.chk) return; tn.chk = T + 0.25; const L = tn.lost;
   if (Object.keys(names).length > 1) for (const t of TRIALS) if (t.solo) L[t.id] = 1;
