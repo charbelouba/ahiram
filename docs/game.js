@@ -189,7 +189,7 @@ function hostDrop(id, keep) { if (!conns[id]) return; if (!keep) delete conns[id
 const status = t => { $('status').textContent = t; };
 const getName = () => { const n = ($('name').value || '').trim().slice(0, 14) || 'Player' + (Math.random() * 90 + 10 | 0); store('ac_name', n); return n; };
 const randCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.random() * a.length | 0]; return s; };
-function beHost(name, code) { isHost = true; myId = 'h'; conns = {}; sim = new Sim(MAP, emit); sim.asChar = asChar; sim.nightWas = store('ac_night') || ''; sim.nights = getStats().games || 0; me.shield = 0; sim.addPlayer(myId, name, cleanLook(look)); sim.P[myId].pid = myPid; roomCode = code; if (code) showLobby(); else sim.start(); }
+function beHost(name, code) { isHost = true; myId = 'h'; conns = {}; sim = new Sim(MAP, emit); sim.intro = 1; sim.asChar = asChar; sim.nightWas = store('ac_night') || ''; sim.nights = getStats().games || 0; me.shield = 0; sim.addPlayer(myId, name, cleanLook(look)); sim.P[myId].pid = myPid; roomCode = code; if (code) showLobby(); else sim.start(); }
 function create(tries = 0) {
   const name = getName(), code = Q.get('code') || randCode(); status('Creating a room…'); Aud.init();
   if (typeof Peer === 'undefined' && !useBC) return status('The network part did not load. Check your internet and reload.');
@@ -232,9 +232,9 @@ function onMsg(m) {
     case 'G': applyState(m); break;
     case 's': lastS = performance.now(); applySnap(m); break;
     case 'back': guestBack(m); break;
-    case 'start': if (isHost && !(m.G && m.G.round > 0)) keepOlder(m.G && m.G.gid); startLocal(m); if (!(m.G && m.G.round > 0)) { { const q = getStats().games > 0 ? 'again' : 'start', c = STORY[q]; story(c[0], anew('st_' + q, c[1]), 'tell'); }; talkLoad(); { const n = ++TK.night; const say = i => setTimeout(() => { if (n !== TK.night || phase !== 'play') return; if ((talking() || !CV.size) && i < 70) return say(i + 1); bark('start', { gap: 0 }); }, i ? 1500 : 6000); say(0); } try { if (phase === 'play') storyTick(); } catch (e) { } } break;   // the opening is spoken the moment the game begins
+    case 'start': if (isHost && !(m.G && m.G.round > 0)) keepOlder(m.G && m.G.gid); startLocal(m); if (!(m.G && m.G.round > 0)) { { const q = getStats().games > 0 ? 'again' : 'start', c = STORY[q]; story(c[0], anew('st_' + q, c[1]), 'tell'); }; talkLoad(); { const n = ++TK.night; const say = i => setTimeout(() => { if (n !== TK.night || phase !== 'play') return; if ((talking() || !CV.size || !(G && G.round > 0) || T < roundAt + 12) && i < 90) return say(i + 1); bark('start', { gap: 0 }); }, i ? 1500 : 6000); say(0); } try { if (phase === 'play') storyTick(); } catch (e) { } } break;   // the opening is spoken the moment the game begins
     case 'round': {
-      if (m.n >= 5) giantWarm(0); setRound(m.n, true); Snd.round(m.special, m.n); if (m.special) bark('dogs', { gap: 6, wait: 5.5 }); else if (m.n > 1) bark('round', { p: 0.55, gap: 10, wait: 7.5 }); me.nades = Math.min(NADE.max, me.nades + 2);
+      if (m.n >= 5) giantWarm(0); setRound(m.n, true); roundAt = T; quietT = Math.max(quietT, T + (m.n === 1 ? 11 : 6.5)); Snd.round(m.special, m.n); if (m.special) bark('dogs', { gap: 6, wait: 5.5 }); else if (m.n > 1) bark('round', { p: 0.55, gap: 10, wait: 7.5 }); me.nades = Math.min(NADE.max, me.nades + 2);
       if (m.special) banner('THE JACKALS OF THE TOMB', 'They are fast. Keep moving.'); else if (m.n === 1) { }
       break;
     }
@@ -1177,14 +1177,27 @@ function story(title, text, who, now, again) {
   if (who === 'keeper' && storyCur && storyCur[2] === 'watch' && storyT > T + 1.5 && Snd.left() > 4) { storyT = T; hush(); }   // he does not wait for the end of a long story
   storyQ.push(one); while (storyQ.length > 6) { const i = storyQ.findIndex(q => !q[3]); storyQ.splice(i < 0 ? 0 : i, 1); }
 }
+let roundAt = -99, nightAt = 0, skipEl = null;
+// long words come one after the other, a few at a time, at the pace of the voice: the card stays small and the middle of the picture stays free
+function pagesOf(t) { const max = innerHeight < 480 ? 92 : 125, P = [], put = s => { const l = P[P.length - 1]; if (l && l.length + s.length < max) P[P.length - 1] = l + ' ' + s; else P.push(s); }; for (const s of t.match(/[^.!?…]+[.!?…]*["'»”]?/g) || [t]) { const q = s.trim(); if (!q) continue; if (q.length <= max) put(q); else { let l = ''; for (const w of q.split(/\s+/)) { if (l && l.length + w.length > max * 0.9) { P.push(l); l = w; } else l += (l ? ' ' : '') + w; } P.push(l); } } return P.length ? P : [t]; }
+function pageTick() {
+  const S = storyEl.pg; if (!S || !storyT || S.p.length < 2) return; const left = Snd.left(); let k = storyRec && left > 0 ? 1 - left / S.d : storyRec && !storyHeard ? 0 : storyRec ? 1 : (T - S.t) / S.d; k = Math.max(S.k, Math.min(1, k)); S.k = k; let i = 0, c = 0; while (i < S.p.length - 1 && k * S.n > (c += S.p[i].length)) i++; if (i !== S.i) { S.i = i; storyEl.lastChild.textContent = S.p[i]; }
+}
+// the host may cut the words at the start of a night short
+function skipTick() {
+  const on = !!(isHost && sim && sim.hold > 0 && phase === 'play'); if (on && !nightAt) nightAt = T; if (!on) nightAt = 0; if (on && T > nightAt + 2.5 && !storyT && !storyQ.length && !(Snd.left() > 0)) sim.hold = 0;
+  const show = on && T > nightAt + 1.5 && sim.hold > 0; if (!skipEl) { if (!show) return; skipEl = document.createElement('button'); skipEl.id = 'skipw'; skipEl.onclick = skipWords; document.body.appendChild(skipEl); addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat && !skipEl.hidden) skipWords(); }); } if (skipEl.hidden === show) skipEl.hidden = !show; const t = In.touch && !In.mouse ? 'Skip' : 'E  Skip'; if (skipEl.textContent !== t) skipEl.textContent = t;
+}
+function skipWords() { if (!(isHost && sim && sim.hold > 0)) return; storyQ.length = 0; hush(); if (storyT > T) storyT = T; sim.hold = 0; if (skipEl) skipEl.hidden = true; }
 function storyTick() {
   if (!storyEl) { storyEl = document.createElement('div'); storyEl.id = 'story'; storyEl.style.cssText = 'position:fixed;left:50%;top:13%;transform:translateX(-50%);width:min(calc(var(--u)*480px),78vw);padding:calc(var(--u)*3px) calc(var(--u)*9px) calc(var(--u)*5px);border:calc(var(--u)*8px) solid #4b3d28;border-image:var(--glass,none) 44 fill/calc(var(--u)*22px)/calc(var(--u)*5px) round;color:#f0e4c8;font:500 italic calc(var(--u)*18.5px)/1.32 var(--txt);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;z-index:6;text-shadow:0 1px 2px #000'; storyEl.innerHTML = '<b style="display:block;font:400 calc(var(--u)*18px)/1 var(--cut);letter-spacing:.025em;color:#ff7a55;margin-bottom:calc(var(--u)*4px)"></b><span></span>'; document.body.appendChild(storyEl); }
+  pageTick(); skipTick();
   const left = Snd.left(); if (storyT && left > 0) { storyHeard = true; storyT = Math.max(storyT, T + left + 0.5); } else if (storyRec && storyHeard && storyT > T + 0.35 && storyQ.length && storyQ[0][3]) storyT = T + 0.35;   // the card stays as long as the voice does, also when a shout held it up
   if (!storyT && afterK && !storyQ.length && !(Snd.busy() > 0) && T > quietT) { const k = afterK; afterK = null; whisper(k); }
   if (storyT && T > storyT) { storyEl.style.opacity = 0; if (T > storyT + 0.6) { storyT = 0; storyCur = null; } }
   else if (storyT) { const hid = !!msgT; if (hid !== !!storyEl.hid) { storyEl.hid = hid; storyEl.style.opacity = hid ? 0 : 1; if (hid && !storyRec) storyT += msgT - T + 0.2; } }
   { const k = storyT && !storyEl.hid && innerWidth < 1100 && storyCur ? storyCur[1] : ''; if (k !== (storyEl.fk || '')) { storyEl.fk = k; const f = $('feed'); f.style.marginTop = ''; if (k) f.style.marginTop = Math.max(0, storyEl.offsetTop + storyEl.offsetHeight + 6 - f.offsetTop) + 'px'; } }
-  if (!storyT && !msgT && storyQ.length && phase === 'play' && T >= quietT && !(Snd.busy() > 0.05)) { storyCur = storyQ.shift(); const [a, b, who] = storyCur; storyHeard = false; storyRec = !!(who && cfg.voice && Aud.ok && VOX.get(fnv(b))); storyEl.firstChild.textContent = a; storyEl.lastChild.textContent = b; storyEl.style.opacity = 1; storyEl.style.borderColor = who === 'watch' ? 'rgba(150,200,170,.5)' : who && who !== 'tell' ? 'rgba(200,90,60,.6)' : 'rgba(214,190,130,.45)'; storyT = T + (who ? speak(who, b) : clamp(3.5 + b.length * 0.055, 5, 15)); }
+  if (!storyT && !msgT && storyQ.length && phase === 'play' && T >= quietT && !(Snd.busy() > 0.05)) { storyCur = storyQ.shift(); const [a, b, who] = storyCur; storyHeard = false; storyRec = !!(who && cfg.voice && Aud.ok && VOX.get(fnv(b))); storyEl.firstChild.textContent = a; { const p = pagesOf(b), v = storyRec && VOX.get(fnv(b)); storyEl.pg = { p, i: 0, k: 0, t: T, n: p.reduce((s, q) => s + q.length, 0), d: v ? Math.max(1, v[0]) : clamp(3.5 + b.length * 0.055, 5, 15) }; storyEl.lastChild.textContent = p[0]; } storyEl.style.opacity = 1; storyEl.style.borderColor = who === 'watch' ? 'rgba(150,200,170,.5)' : who && who !== 'tell' ? 'rgba(200,90,60,.6)' : 'rgba(214,190,130,.45)'; storyT = T + (who ? speak(who, b) : clamp(3.5 + b.length * 0.055, 5, 15)); }
 }
 // six things left on walls around the town; each device remembers which ones it has read
 const loreRead = new Set((() => { try { return JSON.parse(localStorage.getItem('ac_lore') || '[]'); } catch (e) { return []; } })());
@@ -2125,7 +2138,7 @@ function pauseWait() { const b = $('bResume'), ok = bodiesOk() || bodyT && perfo
 function resumeGame(s, byItself, key = 'ac_save') {
   const how = opens(s.sim, 'load') ? 'load' : opens(s.sim, 'light') ? 'light' : ''; if (!how) { store('ac_bad', JSON.stringify(s).slice(0, 60000)); store(key, ''); showContinue(); return status('That night could not be opened any more. Sorry. Your records and skins are safe.'); }
   if (key !== 'ac_save') { const o = readSave('ac_save'); store(key, ''); if (o && o.round >= 3) store(key, JSON.stringify({ ...o, live: 0 })); }
-  isHost = true; myId = 'h'; conns = {}; roomCode = ''; sim = new Sim(MAP, emit); sim.nights = getStats().games || 0; sim[how](s.sim); sim.asChar = asChar; sim.gone = sim.gone || {}; for (const id of Object.keys(sim.P)) if (id !== 'h') { const q = sim.P[id]; if (q.pid) sim.gone[q.pid] = { ...q }; delete sim.P[id]; } const p = sim.P.h; p.name = getName(); p.pid = myPid; p.look = cleanLook(look); p.aw = 0; if (p.down && !p.self) { p.down = false; p.hp = p.max; } p.warpT = 0;
+  isHost = true; myId = 'h'; conns = {}; roomCode = ''; sim = new Sim(MAP, emit); sim.nights = getStats().games || 0; sim[how](s.sim); sim.asChar = asChar; sim.intro = 1; sim.gone = sim.gone || {}; for (const id of Object.keys(sim.P)) if (id !== 'h') { const q = sim.P[id]; if (q.pid) sim.gone[q.pid] = { ...q }; delete sim.P[id]; } const p = sim.P.h; p.name = getName(); p.pid = myPid; p.look = cleanLook(look); p.aw = 0; if (p.down && !p.self) { p.down = false; p.hp = p.max; } p.warpT = 0;
   if (sim.G.gid === undefined) sim.G.gid = Math.random().toString(36).slice(2, 9); startLocal({ G: sim.state().G, P: sim.P }); applyState(sim.state()); me.hp = p.hp; me.max = p.max; me.pts = p.pts; putKit(s.kit, how === 'load'); applySnap(sim.snap()); thaw = 4; setPause(true); pauseNote(backNote = `${byItself ? (In.touch ? 'Your phone closed the game' : 'The game was closed') + ', but nothing is lost.' : 'Everything is as you left it.'} Round ${s.round}, ${s.pts} points.` + (s.room && s.friends ? ` The room ${s.room} is open again for your friends.` : '')); if (s.room) reopenRoom(s.room);
 }
 // the same room code again, so the friends find their way back by themselves
