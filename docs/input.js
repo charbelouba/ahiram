@@ -8,7 +8,7 @@ export const In = {
 // ---------- what can be done, and with which two keys or mouse buttons ----------
 export const ACTS = [
   ['fwd', 'Walk forward', ['KeyW', 'ArrowUp']], ['back', 'Walk back', ['KeyS', 'ArrowDown']], ['left', 'Walk left', ['KeyA', 'ArrowLeft']], ['right', 'Walk right', ['KeyD', 'ArrowRight']],
-  ['run', 'Run', ['ShiftLeft', 'ShiftRight']], ['jump', 'Jump', ['Space', '']], ['fire', 'Fire', ['Mouse0', '']], ['ads', 'Aim', ['Mouse2', 'KeyC']], ['reload', 'Reload', ['KeyR', '']],
+  ['run', 'Run', ['ShiftLeft', 'ShiftRight']], ['jump', 'Jump', ['Space', '']], ['fire', 'Fire', ['Mouse0', '']], ['ads', 'Aim', ['Mouse2', '']], ['crouch', 'Crouch', ['KeyC', '']], ['prone', 'Lie down', ['KeyZ', '']], ['reload', 'Reload', ['KeyR', '']],
   ['use', 'Buy, take, repair', ['KeyE', '']], ['swap', 'Change gun', ['KeyQ', 'Wheel']], ['slot1', 'First gun', ['Digit1', '']], ['slot2', 'Second gun', ['Digit2', '']],
   ['knife', 'Knife', ['KeyF', 'KeyV']], ['nade', 'Grenade', ['KeyG', '']], ['dab', 'Dabke box', ['KeyB', '']], ['light', 'Torch', ['KeyL', 'KeyT']], ['power', 'Special', ['KeyX', 'Mouse1']], ['list', 'Player list (hold)', ['Tab', '']], ['pause', 'Pause', ['KeyP', '']],
 ];
@@ -17,7 +17,7 @@ export const binds = {}; const label = {};
 export function resetKeys() { for (const [k, , d] of ACTS) binds[k] = d.slice(); try { localStorage.removeItem('ac_keys'); } catch (e) { } }
 resetKeysFrom(); function resetKeysFrom() {
   for (const [k, , d] of ACTS) binds[k] = d.slice();
-  try { const s = JSON.parse(localStorage.getItem('ac_keys') || '{}'); for (const [k] of ACTS) if (Array.isArray(s[k]) && s[k].length === 2 && s[k].every(v => typeof v === 'string' && v.length < 24)) binds[k] = s[k].slice(); Object.assign(label, JSON.parse(localStorage.getItem('ac_keyn') || '{}')); } catch (e) { }
+  try { const s = JSON.parse(localStorage.getItem('ac_keys') || '{}'); for (const [k] of ACTS) if (Array.isArray(s[k]) && s[k].length === 2 && s[k].every(v => typeof v === 'string' && v.length < 24)) binds[k] = s[k].slice(); if (s.ads && !s.crouch) binds.ads = binds.ads.map(c => c === 'KeyC' ? '' : c); for (const a of ['crouch', 'prone']) if (!s[a]) for (const [k] of ACTS) if (k !== a && binds[k].includes(binds[a][0])) binds[a][0] = ''; Object.assign(label, JSON.parse(localStorage.getItem('ac_keyn') || '{}')); } catch (e) { }
 }
 function saveKeys() { const s = {}; for (const [k, , d] of ACTS) if (binds[k].join() !== d.join()) s[k] = binds[k]; try { localStorage.setItem('ac_keys', JSON.stringify(s)); localStorage.setItem('ac_keyn', JSON.stringify(label)); } catch (e) { } }
 const NAMES = { ShiftLeft: 'Shift', ShiftRight: 'Right Shift', Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: 'Caps Lock', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', IntlBackslash: '\\', PageUp: 'Page Up', PageDown: 'Page Down' };
