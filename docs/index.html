@@ -10,7 +10,21 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Ahiram's Curse</title>
+<link rel="preload" href="fnt/cut.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fnt/grenze-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+(function () {
+  var E = document.documentElement, far = 'https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-', on = function () { E.classList.add('ink'); };
+  try {
+    window.__acFonts = Promise.all([['Ahiram Cut', 'cut', 400, 'normal'], ['Grenze', 'grenze-400', 400, 'normal', '400-normal'], ['Grenze', 'grenze-600', 600, 'normal', '600-normal'], ['Grenze', 'grenze-500i', 500, 'italic', '500-italic']].map(function (q) {
+      var f = new FontFace(q[0], "url(fnt/" + q[1] + ".woff2) format('woff2')" + (q[4] ? ', url(' + far + q[4] + ".woff2) format('woff2')" : ''), { weight: String(q[2]), style: q[3] }); document.fonts.add(f); return f.load().then(function () { return true; }, function () { return false; });
+    })); window.__acFonts.then(on);
+  } catch (e) { window.__acFonts = null; on(); }
+  setTimeout(on, 6000);
+})();
+</script>
 <style>
+#load b,#load span{opacity:0}.ink #load b,.ink #load span{opacity:1;transition:opacity .35s}
 :root{--u:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070c;color:#e8e2d2;font-family:var(--txt);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
@@ -176,9 +190,6 @@ body.touch.lefty #prompt{left:60%}body.touch.lefty #feed{left:calc(var(--sl) + c
 @media (max-width:430px){#setBody .set label,.keyrow>span{flex-basis:34%;font-size:calc(var(--u)*14px)}}
 @media (max-height:430px){body.touch #pts{bottom:calc(var(--sb) + calc(var(--u)*40px));right:calc(var(--sr) + calc(var(--u)*250px))}body.touch #pop{display:none}#prompt{top:56%}}
 /* ================= version 38: the look. Letters, plates and buttons are made when the game starts (gfx.js); until then, and without them, plain colours ================= */
-@font-face{font-family:Grenze;font-weight:400;font-display:swap;src:url(fnt/grenze-400.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Grenze;font-weight:600;font-display:swap;src:url(fnt/grenze-600.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:Grenze;font-weight:500;font-style:italic;font-display:swap;src:url(fnt/grenze-500i.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-500-italic.woff2) format('woff2')}
 :root{--cut:'Ahiram Cut',Grenze,Georgia,serif;--txt:Grenze,Georgia,'Times New Roman',serif;--bone:#eadfc6;--old:#b8a888;--dim:#877961;--wet:#e2301c;--blood:#8e140b;--ember:#ffb45e;--night:#080506}
 html,body{background:var(--night);color:var(--bone);font-family:var(--txt);font-size:calc(var(--u)*17px);font-variant-numeric:lining-nums}
 /* ----- buttons ----- */
