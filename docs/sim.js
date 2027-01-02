@@ -329,7 +329,7 @@ export class Sim {
     const G = this.G; if (G.phase === 'lobby' || G.over) return;
     const all = Object.values(this.P); if (!all.length) return;
     if (all.some(p => !p.dead && (!p.down || p.self))) return;
-    G.over = { round: G.round, stats: all.map(p => ({ name: p.name, kills: p.kills, heads: p.heads, downs: p.downs, saves: p.saves || 0, pts: p.pts })) }; G.phase = 'over'; this.dirty = true; this.emit({ t: 'over', over: G.over });
+    G.over = { round: G.round, stats: all.map(p => ({ id: p.id, name: p.name, kills: p.kills, heads: p.heads, downs: p.downs, saves: p.saves || 0, pts: p.pts })) }; G.phase = 'over'; this.dirty = true; this.emit({ t: 'over', over: G.over });
   }
 
   // ---------- what players do ----------
@@ -834,7 +834,7 @@ export class Sim {
     }
     if (G.over) return;
     // between rounds
-    if (G.phase === 'between' && !G.boss && !G.lair) { if (this.hold > 0) { this.hold -= dt; this.emptyT = 0; } else { this.betweenT -= dt; if (this.betweenT <= 0) { this.nextRound(); if (G.round === 1 && this.intro) this.spawnT = Math.max(this.spawnT, 7); } } }
+    if (G.phase === 'between' && !G.boss && !G.lair) { if (this.hold > 0) { this.hold -= dt; this.emptyT = 0; } else { if (!(this.talk && this.betweenT < 0.4 && (this.talkW = (this.talkW || 0) + dt) < 25)) this.betweenT -= dt; if (this.betweenT <= 0) { this.talkW = 0; this.nextRound(); if (G.round === 1 && this.intro) this.spawnT = Math.max(this.spawnT, 7); } } }
     // drops: picked up by walking over them; they fade
     for (const d of G.drops.slice()) { if (t > d.t) { G.drops.splice(G.drops.indexOf(d), 1); this.dirty = true; continue; } for (const p of live) if (d2(p.x, p.z, d.x, d.z) < 1.7) { this.takeDrop(d, p); break; } }
     // the relic chest
