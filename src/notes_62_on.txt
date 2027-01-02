@@ -14,3 +14,7 @@ VERSION 70 (2 Jan 2027)
 - Dead: walk 1.1, jog 2.25, run 3.75, rush 4.6 (were 1.3, 2.9, 4.8, 5.7); legs turn by ground covered (stepTurn, e.wph, e.gt), dogs too. Cause of the sliding: the hurry made walkers 4.6 m/s with walking legs.
 - Story text and the line under big messages in the cut letters (--cut).
 - Tests: badly.mjs (bad relay, port 8896: base jitter stallEvery stallMs closeEvery), line70.mjs N seconds [hide], lost70, click70, legs70.
+
+VERSION 71 (2 Jan 2027)
+- v2/patch_v71.py + v2/v71/sound.py: who is down falls forward and crawls (PLAYER.crawl 1.2 m/s in tugs, half while shooting, not while a friend works on him); others see peCrawl (on the belly, left hand pulls, gun in the right), peBack (rolled on his back while he is revived), then he pushes himself up. Dragging sound Snd.drag. "You are down" stands low so the crosshair is free. chestOf = his own place now.
+- Test: down71.mjs (two players).

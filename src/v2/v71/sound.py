@@ -1,0 +1,4 @@
+# cloth and a boot dragged over stone, and a hand that slaps down in front
+rep('audio.js', "  press: say(pos => { const o = out(pos, 1.3, 0.12);", "  drag: say(pos => { const o = out(pos, pos ? 0.8 : 0.5, 0.1); if (!o) return; const f = 0.88 + Math.random() * 0.24; noise(o, 'lowpass', 520 * f, 210, 0.07, 0.6, 0, 0.7, 0.003); noise(o, 'bandpass', 780 * f, 430, 0.42, 0.34, 0.10, 0.8, 0.12); noise(o, 'bandpass', 2100 * f, 1300, 0.34, 0.10, 0.16, 1.1, 0.12); }),\n  press: say(pos => { const o = out(pos, 1.3, 0.12);")
+# the words of the fallen stand low, so that he sees where he aims
+rep('index.html', '#curt[hidden]{display:none}', '#curt[hidden]{display:none}#downed{top:auto!important;bottom:20%!important;transform:translateX(-50%)!important;left:50%!important}#downed i{font:400 calc(var(--u)*17px)/1.3 var(--cut)!important;letter-spacing:.03em}@media (max-height:480px){#downed{bottom:15%!important}}')
