@@ -18,3 +18,7 @@ VERSION 70 (2 Jan 2027)
 VERSION 71 (2 Jan 2027)
 - v2/patch_v71.py + v2/v71/sound.py: who is down falls forward and crawls (PLAYER.crawl 1.2 m/s in tugs, half while shooting, not while a friend works on him); others see peCrawl (on the belly, left hand pulls, gun in the right), peBack (rolled on his back while he is revived), then he pushes himself up. Dragging sound Snd.drag. "You are down" stands low so the crosshair is free. chestOf = his own place now.
 - Test: down71.mjs (two players).
+
+VERSION 72 (2 Jan 2027)
+- v2/patch_v72.py: C crouches, Z lies down (me.cr 0/1/2; actions crouch, prone in ACTS, changeable in Settings); C is no longer a second key for aiming. Jump or running brings him up. Crouch 2.3 m/s, lying 1.2 m/s (same tugs as the fallen). Steadier: spread 0.8 / 0.65, kick 0.85 / 0.7. Phone: one button bCr (crouch, lie, stand). Sent as st.cr, bits 256/512 of the snapshot flags; others: peStand with S.sq, lying = peCrawl.
+- Tests: low72 (rules), pose72 (pictures of the crouching friend), glass72 (phone button).
