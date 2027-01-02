@@ -1,5 +1,5 @@
 // Ahiram's Curse — numbers of the game: weapons, perks, drops, rounds. No graphics here; the host's rules and every player's screen read the same file.
-export const VER = 70;
+export const VER = 71;
 
 // cls decides the model, the sound and how it fires. dmg is per bullet (per pellet for shotguns); head multiplies it on a head hit.
 // up = what the Forge of Kothar turns it into (dmg is a multiplier there).
@@ -272,7 +272,7 @@ export const PERK = {
 export const MAX_PERKS = 4;
 export const DROPS = { ammo: 'FULL AMMO', one: 'ONE-HIT KILLS', double: 'DOUBLE POINTS', blast: 'NUKE', boards: 'BARRICADES', bazaar: 'BAZAAR' };
 export const COST = { chest: 950, chestSale: 10, forge: 5000, forgeRelic: 12000, forge2: 100000, ammo: 0.5, ammoUp: 4500, ammoUp2: 9000, khanjar: 3000, plank: 10 };
-export const PLAYER = { hp: 100, hpHadid: 250, regenWait: 4.5, walk: 4.3, jog: 5.5, sprint: 6.4, stamina: 4, staminaJallab: 9, bleed: 30, soloDown: 7, reviveT: 3.2, startPts: 500 };
+export const PLAYER = { hp: 100, hpHadid: 250, regenWait: 4.5, walk: 4.3, jog: 5.5, sprint: 6.4, stamina: 4, staminaJallab: 9, bleed: 30, crawl: 1.2, soloDown: 7, reviveT: 3.2, startPts: 500 };
 
 // rounds
 export const zCount = (n, pl) => Math.min(Math.round((5 + n * 2.1 + n * n * 0.16) * (0.55 + 0.45 * pl)), 24 + n * 9 * pl);

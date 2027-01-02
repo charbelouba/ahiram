@@ -1450,7 +1450,7 @@ function drawHud() {
   if (msgT && T > msgT) { $('msg').style.opacity = 0; msgT = 0; } if (zoneT && T > zoneT) { $('zone').style.opacity = 0; zoneT = 0; }
   let f = ''; if (G) for (const [k, col, lab] of [['one', '#ff5a4a', 'ONE-HIT KILLS'], ['double', '#ffd23a', 'DOUBLE POINTS'], ['bazaar', '#7ad0ff', 'BAZAAR: BOXES EVERYWHERE, 10']]) { const left = G.fx[k] - (T - stateT); if (left > 0) f += `<b style="color:${col}" class="${left < 5 ? 'end' : ''}">${lab} ${Math.ceil(left)}</b>`; } if (hudC.fx !== f) { hudC.fx = f; $('fxbar').innerHTML = f; }
   mateTick(); let who = ''; if (me.down && me.rev > 0.01) { let b = 9; for (const [id, o] of others) { const d = o.rvg ? Math.hypot(o.x - me.x, o.z - me.z) : 9; if (d < b) { b = d; who = nm(id); } } }
-  const dn = $('downed'), txt = me.dead ? (me.late ? 'The round is already running<i>You come in at the next one.</i>' : 'You bled out<i>You return at the next round.</i>') : me.down ? (me.self ? 'Roh Tanye…<i>Hold on — you will stand again.</i>' : `You are down<i>${who ? esc(who) + ' is getting you up. Hold on.' : `You can still shoot. A friend has to revive you.${me.bl > 0 ? ' ' + Math.ceil(me.bl * PLAYER.bleed) + ' s' : ''}`}</i>`) : ''; if (hudC.dn !== txt) { hudC.dn = txt; dn.innerHTML = txt; dn.hidden = !txt; }
+  const dn = $('downed'), txt = me.dead ? (me.late ? 'The round is already running<i>You come in at the next one.</i>' : 'You bled out<i>You return at the next round.</i>') : me.down ? (me.self ? 'Roh Tanye…<i>Hold on — you will stand again.</i>' : `You are down<i>${who ? esc(who) + ' is getting you up. Hold on.' : `You can crawl and shoot. A friend has to revive you.${me.bl > 0 ? ' ' + Math.ceil(me.bl * PLAYER.bleed) + ' s' : ''}`}</i>`) : ''; if (hudC.dn !== txt) { hudC.dn = txt; dn.innerHTML = txt; dn.hidden = !txt; }
 }
 
 /* ================= buying and using ================= */
@@ -2019,7 +2019,7 @@ function updateMe(dt) {
   const it = cur(), zoom = it ? WPN[it.id].zoom : 1, s = 0.0023 / lerp(1, zoom, wp.ads), sm = cfg.sens * lerp(1, cfg.asens, wp.ads), sf = cfg.tsens * lerp(1, cfg.tasens, wp.ads), lx = (In.lx * sm + In.tx * sf) * s, ly = (In.ly * sm + In.ty * sf) * s * (cfg.inv ? -1 : 1);
   me.yaw -= lx; me.pitch = clamp(me.pitch - ly, -1.45, 1.45); In.lx = In.ly = In.tx = In.ty = 0; const q = Math.min(1, dt * 9); wp.sx += (clamp(lx * 0.7, -0.06, 0.06) - wp.sx) * q; wp.sy += (clamp(ly * 0.7, -0.06, 0.06) - wp.sy) * q;
   if (me.dead) { stamHud(1, false); return; }
-  let f = -In.mz, r = In.mx; if (me.down || wp.revive > T) f = r = 0; reviveTick(dt);
+  let f = -In.mz, r = In.mx; if (wp.revive > T || me.down && me.rev > 0) f = r = 0; reviveTick(dt); if (!me.down) me.tug = 0;
   const moving = Math.hypot(f, r) > 0.1, full = has('jallab') ? PLAYER.staminaJallab : PLAYER.stamina, may = f > 0.6 && wp.ads < 0.3 && !me.down && !In.fire && T >= (wp.runBlock || 0);   // pulling the trigger breaks the run; it picks up again by itself once the shooting stops
   if (me.stam <= 0.05) me.tired = true; else if (me.stam >= full * (In.touch ? 0.95 : 0.55)) me.tired = false;
   const sprint = may && In.sprint && !me.tired, jog = may && !sprint && (In.sprint || In.touch && Math.hypot(f, r) > 0.9);
@@ -2027,7 +2027,7 @@ function updateMe(dt) {
   { const to = !moving ? 0 : sprint ? 1 : jog ? 0.24 : 0; wp.sprint = to > wp.sprint ? Math.min(to, wp.sprint + dt * 5) : Math.max(to, wp.sprint - dt * (In.fire ? 16 : 4)); }
   stamHud(me.stam / full, me.tired);
   { const to = sprint ? PLAYER.sprint : jog ? PLAYER.jog : PLAYER.walk; me.pace = me.pace || PLAYER.walk; me.pace += (to - me.pace) * Math.min(1, dt * (In.fire ? 14 : to > me.pace ? 6 : 3.5)); }   // the pace changes softly
-  const sp = me.pace * lerp(1, 0.55, wp.ads) * (wp.board > T || wp.bench > T ? 0.4 : 1) * ((me.cold || 0) > T ? 0.5 : 1), sn = Math.sin(me.yaw), cs = Math.cos(me.yaw), wx = (-sn * f + cs * r) * sp, wz = (-cs * f - sn * r) * sp;
+  const tug = me.down ? 0.5 + 0.9 * Math.pow(Math.max(0, Math.sin(me.tug || 0)), 0.8) : 1, sp = (me.down ? PLAYER.crawl * (In.fire ? 0.5 : 1) * tug * Math.min(1, 1 / Math.max(1, Math.hypot(f, r))) : me.pace) * lerp(1, me.down ? 0.7 : 0.55, wp.ads) * (wp.board > T || wp.bench > T ? 0.4 : 1) * ((me.cold || 0) > T ? 0.5 : 1), sn = Math.sin(me.yaw), cs = Math.cos(me.yaw), wx = (-sn * f + cs * r) * sp, wz = (-cs * f - sn * r) * sp;
   if (In.take('jump') && me.ground && !me.down && !(wp.revive > T)) { me.vy = 5.2; me.ground = false; }
   // small steps, so the movement is the same at any frame rate
   if (me.pull && (T > me.pull.t0 + me.pull.d || me.down || me.dead)) me.pull = null; const pl = me.pull && T >= me.pull.t0;
@@ -2042,7 +2042,8 @@ function updateMe(dt) {
     if (B.length) { const wx = p[0] - me.x, wz = p[2] - me.z; let mx = wx, mz = wz; for (let n = 0; n < 3; n++) for (let i = 0; i < B.length; i += 2) { const v = mx * B[i] + mz * B[i + 1]; if (v < 0) { mx -= v * B[i]; mz -= v * B[i + 1]; } } const L = Math.hypot(sx, sz), k = L > 1e-4 ? Math.min(1, dt * 1.8 / L) : 0; world.move(p, 0.3, 1.75, mx - wx + sx * k, 0, mz - wz + sz * k, 1); } }
   me.x = p[0]; me.y = p[1]; me.z = p[2];
   me.cy = !g || Math.abs(me.cy - me.y) > 0.6 ? me.y : me.cy + (me.y - me.cy) * Math.min(1, dt * 14);   // kerbs and steps are climbed smoothly
-  const v = Math.hypot(me.vx, me.vz); if (me.ground && v > 0.5) { me.bob += v * dt; stepT -= v * dt; if (stepT <= 0) { stepT = 2.3; Snd.step(sprint); } }
+  const v = Math.hypot(me.vx, me.vz); if (me.down) { me.crK = clamp((me.crK || 0) + (v > 0.15 && moving ? dt : -dt) * 4, 0, 1); if (v > 0.1 && moving) { const q = me.tug || 0; me.tug = q + dt * 5.2; if (Math.floor(me.tug / 6.2832) !== Math.floor(q / 6.2832)) Snd.drag(null); } } else me.crK = 0;
+  if (!me.down && me.ground && v > 0.5) { me.bob += v * dt; stepT -= v * dt; if (stepT <= 0) { stepT = 2.3; Snd.step(sprint); } }
   wp.lean += (-(me.vx * cs - me.vz * sn) / 6.4 * 0.022 - wp.lean) * Math.min(1, dt * 6);
   me.eye = lerp(me.eye, me.down ? 0.5 : wp.revive > T ? 1.02 - 0.025 * pump(T - wp.rvT0 + 0.7) : 1.62, Math.min(1, dt * 8));
   if (In.take('light')) { me.light = !me.light; Snd.dry(); }
@@ -2051,7 +2052,7 @@ function updateMe(dt) {
 function placeCamera() {
   if (me.dead) { let o = null; for (const [, q] of others) if (!q.dead) { o = q; break; } if (o) { cam.position.set(o.x + Math.sin(me.yaw) * 3.2, 2.6, o.z + Math.cos(me.yaw) * 3.2); cam.rotation.set(-0.3, me.yaw, 0); } else { cam.position.set(me.x, 3, me.z); cam.rotation.set(-0.5, me.yaw, 0); } return; }
   const bob = Math.sin(me.bob * 1.9) * 0.028 * Math.min(1, Math.hypot(me.vx, me.vz) / 4), sh = wp.shake * 0.012 * cfg.shk;
-  cam.position.set(me.x, me.cy + me.eye + bob + wp.land * 0.5, me.z); cam.rotation.set(clamp(me.pitch + wp.rP + dkCam.x + (Math.random() - 0.5) * sh, -1.5, 1.5), me.yaw + wp.rY + (Math.random() - 0.5) * sh, dkCam.z + (me.down ? 0.18 : 0) + wp.lean + wp.kr * 0.12 + (Math.random() - 0.5) * sh);
+  cam.position.set(me.x, me.cy + me.eye + bob + wp.land * 0.5 + (me.crK || 0) * (0.045 * Math.sin((me.tug || 0) - 0.6) - 0.02), me.z); cam.rotation.set(clamp(me.pitch + wp.rP + dkCam.x + (Math.random() - 0.5) * sh, -1.5, 1.5), me.yaw + wp.rY + (Math.random() - 0.5) * sh, dkCam.z + (me.down ? 0.10 + (me.crK || 0) * 0.05 * Math.sin((me.tug || 0) * 0.5) : 0) + wp.lean + wp.kr * 0.12 + (Math.random() - 0.5) * sh);
   const it = cur(), zoom = it ? WPN[it.id].zoom : 1, fov = baseFov / lerp(1, zoom, wp.ads) + wp.sprint * 4 - wp.kz * 12; if (Math.abs(fov - cam.fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 function placeGun(dt) {
@@ -2092,7 +2093,7 @@ function placeGun(dt) {
     if (wp.knife > 0) { const u = e(clamp((KNIFE.cd - wp.knife) / 0.09, 0, 1)) * (1 - e(clamp((0.16 - wp.knife) / 0.16, 0, 1))); y -= 0.32 * u; rx -= 0.6 * u; } if (dk) { const u = e(clamp(dk.t / 0.25, 0, 1)) * (1 - e(clamp((dk.t - 2.75) / 0.3, 0, 1))); y -= u * 0.5; rx -= u * 0.9; }
     { wp.bD = clamp((wp.bD || 0) + (wp.board > T || wp.bench > T ? dt : -dt) * 7, 0, 1); const u = e(wp.bD); y -= u * 0.42; rx -= u * 0.7; } if (wp.rvD > 0) { const u = e(wp.rvD); y -= u * 0.5; rx -= u * 0.9; }
     const s = wp.sprint * (1 - a); x -= s * 0.05; y -= s * 0.04 - Math.sin(me.bob * 1.9) * 0.012 * s; ry += s * 0.55; rx -= s * 0.12;
-    if (me.down) { rz += 0.25; y -= 0.03; }
+    if (me.down) { const q = (me.crK || 0) * (1 - a), u = Math.sin(me.tug || 0); rz += 0.25 + q * 0.12; y -= 0.03 + q * (0.05 + 0.035 * u); z += q * 0.05 * u; x += q * 0.02 * Math.sin((me.tug || 0) * 0.5); rx += q * 0.1; }
     vroot.position.set(x, y, z); vroot.rotation.set(rx, ry, rz);
     vpart.visible = W.cls === 'ray';
     if (vpart.visible) {   // the vial: in its cradle; on a reload the spent one springs up and is flicked off to the left, a full one comes down into its place
@@ -2221,7 +2222,7 @@ function boxArrow(seen, W, H1) {
 }
 function mateClear() { for (const [, m] of MT) m.e.remove(); MT.clear(); graves.clear(); boxAt.end = 0; noteT = 0; mateNote.style.opacity = 0; wp.revive = 0; wp.rvD = 0; }
 // ----- on your knees beside him, both hands on his chest: no gun, no knife, no running
-const PUMP = 1.85, pump = t => { const p = (t * PUMP) % 1; return p < 0.42 ? Math.sin(p / 0.42 * 1.5708) : Math.pow(1 - (p - 0.42) / 0.58, 1.6); }, chestOf = o => [o.x + Math.sin(o.yaw) * 0.42, (o.y || 0) + 0.2, o.z + Math.cos(o.yaw) * 0.42];
+const PUMP = 1.85, pump = t => { const p = (t * PUMP) % 1; return p < 0.42 ? Math.sin(p / 0.42 * 1.5708) : Math.pow(1 - (p - 0.42) / 0.58, 1.6); }, chestOf = o => [o.x, (o.y || 0) + 0.2, o.z];
 function reviving(id) {
   const o = others.get(id); if (!o) return; const C = chestOf(o); if (!(wp.revive > T)) { wp.rvT0 = T; wp.rvN = 0; wp.rvId = id; if (wp.rel) { wp.rel = 0; Snd.still(); } const n = Math.hypot(me.x - C[0], me.z - C[2]) || 1, x = C[0] + (me.x - C[0]) / n * 0.78, z = C[2] + (me.z - C[2]) / n * 0.78; wp.rvTo = world.free(world.cell(x, z)) && world.walkable(me.x, me.z, x, z) ? [x, z] : null; } wp.revive = T + 0.14; wp.rvC = C;
 }
@@ -2267,7 +2268,7 @@ function updateEntities(dt) {
   }
   for (const [, o] of others) {
     const px = o.x, pz = o.z, q = trackAt(o, isHost ? o.ck ? clockAt(o.ck, secs(), dt) : 0 : shownAt), X = q ? q.x : o.tx, Zz = q ? q.z : o.tz, oy = q ? q.yaw : o.tyaw; if (q) glide(o, X, Zz, kt, dt, 14); else { if (Math.hypot(X - o.x, Zz - o.z) > 6) { o.x = X; o.z = Zz; } o.x += (X - o.x) * k; o.z += (Zz - o.z) * k; } o.y += ((q ? q.y : o.ty) - o.y) * Math.min(1, dt * 24); o.airK = (o.airK || 0) + ((o.air ? 1 : 0) - (o.airK || 0)) * Math.min(1, dt * 14); if (o.wasAir && !o.air) o.land = 1; o.wasAir = o.air; o.land = Math.max(0, (o.land || 0) - dt * 5); let dy = oy - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw += dy * (q ? kt : k); o.sp = lerp(o.sp, Math.hypot(o.x - px, o.z - pz) / Math.max(dt, 1e-3), 0.2);
-    o.rvK = clamp((o.rvK || 0) + (o.rvg && !o.down ? dt : -dt) * 4, 0, 1); const pu = pump(T + (o.phK || (o.phK = Math.random()))); o.R.root.visible = !o.dead; posePerson(o.R, o.sp, T, o.down, o.pitch, o.airK, o.land, 0, o.rvK, pu, o.down && o.rev > 0.01 ? pump(T - (wp.rvT0 || 0) - 0.3 + 1) : 0); nearPerson(o.R, Math.hypot(o.x - cam.position.x, o.z - cam.position.z) * Math.max(1, others.size / 3)); if (o.rvK > 0.9) { const n = Math.floor((T + o.phK) * PUMP); if (n !== o.phN) { o.phN = n; Snd.press({ x: o.x, z: o.z }); } } if (o.down && o.rev > 0.01 && !o.R.K) { const q = pump(T - (wp.rvT0 || 0) - 0.3 + 1); o.R.spine.rotation.z += 0.09 * q; o.R.hips.position.y -= 0.016 * q; o.R.head.rotation.z += 0.12 * q; } o.R.root.position.set(o.x, o.y, o.z); o.R.root.rotation.y = o.yaw + H; o.rv.visible = false; o.tag.visible = !o.down;
+    o.rvK = clamp((o.rvK || 0) + (o.rvg && !o.down ? dt : -dt) * 4, 0, 1); const pu = pump(T + (o.phK || (o.phK = Math.random()))); o.R.root.visible = !o.dead; posePerson(o.R, o.sp, T, o.down, o.pitch, o.airK, o.land, 0, o.rvK, pu, o.down && o.rev > 0.01 ? 0.001 + pump(T - (wp.rvT0 || 0) - 0.3 + 1) : 0); if (o.down && !o.dead && o.R.K && o.R.st && o.R.st.tug) { o.R.st.tug = 0; Snd.drag({ x: o.x, z: o.z }); } nearPerson(o.R, Math.hypot(o.x - cam.position.x, o.z - cam.position.z) * Math.max(1, others.size / 3)); if (o.rvK > 0.9) { const n = Math.floor((T + o.phK) * PUMP); if (n !== o.phN) { o.phN = n; Snd.press({ x: o.x, z: o.z }); } } if (o.down && o.rev > 0.01 && !o.R.K) { const q = pump(T - (wp.rvT0 || 0) - 0.3 + 1); o.R.spine.rotation.z += 0.09 * q; o.R.hips.position.y -= 0.016 * q; o.R.head.rotation.z += 0.12 * q; } o.R.root.position.set(o.x, o.y, o.z); o.R.root.rotation.y = o.yaw + H; o.rv.visible = false; o.tag.visible = !o.down;
     if (((T * 3) | 0) % 2 === 0) { wl.lampAt(o.x, 1.2, o.z, o.R.mat.userData.lamp.value, o.R.mat.userData.ldir && o.R.mat.userData.ldir.value).addScalar(0.06); if (o.R.mat.userData.moon) o.R.mat.userData.moon.value = wl.moonAt(o.x, 1.3, o.z); } if (!o.dead) sh.push([o.x, o.y, o.z, 0.95]);
   }
   fx.shadows(sh);
