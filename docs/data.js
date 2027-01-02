@@ -1,5 +1,5 @@
 // Ahiram's Curse — numbers of the game: weapons, perks, drops, rounds. No graphics here; the host's rules and every player's screen read the same file.
-export const VER = 69;
+export const VER = 70;
 
 // cls decides the model, the sound and how it fires. dmg is per bullet (per pellet for shotguns); head multiplies it on a head hit.
 // up = what the Forge of Kothar turns it into (dmg is a multiplier there).
@@ -281,14 +281,14 @@ export const zGap = n => Math.max(0.3, 2.1 * Math.pow(0.93, n - 1));
 export const zMaxAlive = (pl, n = 1) => pl <= 4 ? Math.min(24, 14 + pl * 4 + 2 * Math.floor(n / 5)) : Math.min(32, 24 + 2 * (pl - 4));   // five to eight players: two more on their feet per extra player
 export const zTough = pl => 1 + 0.12 * Math.max(0, pl - 4);   // and each player past the fourth makes every one of the dead 12% tougher (eight players: +48%)
 // share of runners / joggers in a round (the rest shuffle)
-export const zSpeeds = n => ({ rush: Math.min(0.3, Math.max(0, (n - 10) * 0.04)), run: Math.min(0.95, Math.max(0, (n - 2) * 0.125)), jog: Math.min(1, Math.max(0, (n - 1) * 0.3)) });   // from round 3 some of them run; by round 9 nearly all; from round 11 a few are as fast as you
+export const zSpeeds = n => ({ rush: Math.min(0.25, Math.max(0, (n - 12) * 0.035)), run: Math.min(0.9, Math.max(0, (n - 4) * 0.1)), jog: Math.min(1, Math.max(0, (n - 1) * 0.2)) });   // from round 5 some of them run; by round 13 nearly all; from then on a few are a little faster than you walk
 export const zElites = n => n < LATE.elite ? 0 : Math.min(6, 1 + Math.floor((n - LATE.elite) / 3));   // bearers in one round: the king's own men, slow to fall
-export const ELITE = { hp: 4.2, speed: 3.5, dmg: 60, pts: 150 }, GUARDHP = 2.1;
-export const Z = { walk: 1.3, jog: 2.9, run: 4.8, reach: 1.25, dmg: 50, windup: 0.4, cool: 0.5, tear: 1.15, vault: 0.9, rise: 1.7, grab: 1.8, grabN: 4, grabDmg: 35, grabWind: 0.5, grabGap: 1.5 };
+export const ELITE = { hp: 4.2, speed: 3.0, dmg: 60, pts: 150 }, GUARDHP = 2.1;
+export const Z = { walk: 1.1, jog: 2.25, run: 3.75, rush: 4.6, reach: 1.25, dmg: 50, windup: 0.4, cool: 0.5, tear: 1.15, vault: 0.9, rise: 1.7, grab: 1.8, grabN: 4, grabDmg: 35, grabWind: 0.5, grabGap: 1.5 };
 export const PLANK = { t: 1.2, fast: 0.72, hits: [0.42, 0.65, 0.88], reach: 1.45 };   // seconds for one plank (with Yalla Cola); when the hammer falls; how near the window you must be
-export const JACKAL = { first: 5, every: 5, speed: 6.6, hp: n => 340 + n * 110, dmg: 35, count: (n, pl) => Math.min(8 + n, 24) * (0.5 + 0.5 * pl) | 0, jump: { min: 2.5, max: 5.2, w: 0.32, f: 0.4, r: 1.0, dmg: 35, s: 0.4, gap: [2.4, 5], h: 0.75 } };
+export const JACKAL = { first: 5, every: 5, speed: 5.6, hp: n => 340 + n * 110, dmg: 35, count: (n, pl) => Math.min(8 + n, 24) * (0.5 + 0.5 * pl) | 0, jump: { min: 2.5, max: 5.2, w: 0.32, f: 0.4, r: 1.0, dmg: 35, s: 0.4, gap: [2.4, 5], h: 0.75 } };
 // the first of the dogs comes only with some packs (chance), never with the first one; it is strong, it leaps far and knocks you over, and it calls nobody
-export const HOUND = { name: "THE KING'S HOUND", chance: 0.45, hp: (n, pl) => Math.round(JACKAL.hp(n) * 9 * (0.6 + 0.4 * pl)), speed: 5.6, dmg: 65, reach: 1.85, jump: { min: 3.4, max: 9, w: 0.6, f: 0.58, r: 1.6, dmg: 50, s: 1.15, gap: [2.6, 4.6], h: 1.25 }, howl: { h: 1.5, gap: [15, 21], t: 5, fast: 1.35 } };
+export const HOUND = { name: "THE KING'S HOUND", chance: 0.45, hp: (n, pl) => Math.round(JACKAL.hp(n) * 9 * (0.6 + 0.4 * pl)), speed: 5.0, dmg: 65, reach: 1.85, jump: { min: 3.4, max: 9, w: 0.6, f: 0.58, r: 1.6, dmg: 50, s: 1.15, gap: [2.6, 4.6], h: 1.25 }, howl: { h: 1.5, gap: [15, 21], t: 5, fast: 1.35 } };
 // the king's men. 0 sword, 1 shield, 2 spears, 3 axe, 4 priest. first: the round from which a bearer may be one of them
 export const ROLE = { first: [8, 8, 11, 13, 16], hp: [1.1, 1.1, 1.15, 1.35, 1], reach: [1.4, 1.35, 2.05, 1.65, 1.65],
   shield: { hp: 2.4, arc: 0.42, speed: 3.0, dmg: 40, push: 7 },

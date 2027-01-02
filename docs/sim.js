@@ -34,10 +34,10 @@ export class Sim {
     this.world.closeAll(); this.G.doors.forEach((d, i) => { if (d) this.world.openDoor(i); }); this.ways = []; this.flowT = 0; this.dirty = true; if (!this.gone) this.gone = {};
   }
   // somebody's phone went to sleep: what he had waits for him
-  leave(id) { const p = this.P[id]; if (p && p.pid) { this.gone = this.gone || {}; this.gone[p.pid] = { ...p }; const K = Object.keys(this.gone); if (K.length > 24) delete this.gone[K[0]]; } this.removePlayer(id); }
-  comeBack(id, name, look, pid) {
+  leave(id) { const p = this.P[id]; if (p && p.pid) { this.gone = this.gone || {}; this.gone[p.pid] = { ...p, outT: this.t, fit: !p.down && !p.dead }; const K = Object.keys(this.gone); if (K.length > 24) delete this.gone[K[0]]; } this.removePlayer(id); }
+  comeBack(id, name, look, pid, at) {
     const g = this.gone && this.gone[pid], G = this.G; if (!g || G.phase === 'lobby' || G.phase === 'over') return false; delete this.gone[pid]; const p = this.P[id] = { ...g, id, name: String(name || g.name).slice(0, 14), look: look && this.asChar ? this.asChar(look, g.look ? g.look.c : 0) : look || g.look, down: false, dead: false, self: false, rev: 0, revBy: null, downT: 0, lastHurt: this.t, hp: Math.max(50, Math.min(g.hp || 100, g.max)), warpT: this.t + 0.6 };
-    if (Object.values(this.P).some(q => q !== p && q.col === p.col)) p.col = [0, 1, 2, 3, 4, 5, 6, 7].find(c => !Object.values(this.P).some(q => q !== p && q.col === c)) || 0; let s = [p.x, p.z]; const busy = this.Z.some(z => d2(z.x, z.z, p.x, p.z) < 16), wrong = !!G.lair !== p.x > 98; if (busy || wrong) { const f = Object.values(this.P).find(q => q !== p && !q.down && !q.dead && !!G.lair === q.x > 98); s = f ? [f.x, f.z] : G.lair ? LAIR.in[3] : pick(this.map.start); } p.x = s[0]; p.z = s[1]; p.y = 0;
+    if (Object.values(this.P).some(q => q !== p && q.col === p.col)) p.col = [0, 1, 2, 3, 4, 5, 6, 7].find(c => !Object.values(this.P).some(q => q !== p && q.col === c)) || 0; let s = [p.x, p.z]; const busy = this.Z.some(z => d2(z.x, z.z, p.x, p.z) < 16), wrong = !!G.lair !== p.x > 98; const own = at && at.g && at.g === G.gid && isFinite(at.x) && isFinite(at.z) && !wrong && (at.x > 98) === p.x > 98 && d2(at.x, at.z, p.x, p.z) < 3600; p.stT = undefined; if (own) { s = [+at.x, +at.z]; p.warpT = 0; } p.safeT = this.t + 2.5; if (!own && (busy || wrong)) { const f = Object.values(this.P).find(q => q !== p && !q.down && !q.dead && !!G.lair === q.x > 98); s = f ? [f.x, f.z] : G.lair ? LAIR.in[3] : pick(this.map.start); } p.x = s[0]; p.z = s[1]; p.y = 0;
     this.dirty = true; this.emit({ t: 'back', x: p.x, z: p.z, inv: p.inv, gid: G.gid, shield: p.shield > 0 ? p.shield / SHIELD.hp : 0, khanjar: !!p.khanjar }, id); this.emit({ t: 'msg', text: `${p.name} is back` }); return true;
   }
   // last resort, for a kept night that this version can no longer open as it stands: the round, the town, and what everybody has
@@ -201,7 +201,7 @@ export class Sim {
     let r = Math.random() * tot, c = cand[0]; for (const q of cand) { r -= q.wt; if (r <= 0) { c = q; break; } }
     const big = jack && this.hound && this.toSpawn <= this.houndAt; if (big) this.hound = 0; const n = G.round, sp = zSpeeds(n), roll = Math.random(), el = !guard && !jack && this.elites > 0 && Math.random() < this.elites / Math.max(1, this.toSpawn); if (el) this.elites--; const rl = guard || el ? this.roleOf(guard) : 0;   // a bearer: one of the king's own men among the others
     const z = { id: this.zid++, k: jack ? 1 : 0, hp: Math.round((big ? HOUND.hp(n, Object.keys(this.P).length) / zTough(Object.keys(this.P).length) : jack ? JACKAL.hp(n) : zHp(n) * (guard ? GUARDHP * ROLE.hp[rl] : el ? ELITE.hp : 1)) * zTough(Object.keys(this.P).length)), st: 0, t: 0, yaw: 0, win: -1, guard: !!guard, el: el ? 1 : 0, ox: rnd(-0.2, 0.2), oz: rnd(-0.2, 0.2), pk: Math.random(), pkT: 0,
-      ...(big ? { big: 1 } : {}), ...(rl ? { rl } : {}), spd: big ? HOUND.speed : jack ? JACKAL.speed : rl === 1 ? ROLE.shield.speed : rl === 4 ? Z.jog * 0.8 : guard ? Z.run : el ? ELITE.speed * rnd(0.95, 1.1) : roll < sp.rush ? 5.7 : roll < sp.run ? Z.run * rnd(0.92, 1.05) : roll < sp.jog ? Z.jog * rnd(0.9, 1.1) : Z.walk * rnd(0.85, 1.15) };
+      ...(big ? { big: 1 } : {}), ...(rl ? { rl } : {}), spd: big ? HOUND.speed : jack ? JACKAL.speed : rl === 1 ? ROLE.shield.speed : rl === 4 ? Z.jog * 0.8 : guard ? Z.run : el ? ELITE.speed * rnd(0.95, 1.1) : roll < sp.rush ? Z.rush : roll < sp.run ? Z.run * rnd(0.92, 1.05) : roll < sp.jog ? Z.jog * rnd(0.9, 1.1) : Z.walk * rnd(0.85, 1.15) };
     if (c.win != null) { const w = this.map.windows[c.win]; z.x = w.x - w.n[0] * 3.2 + rnd(-0.5, 0.5) * Math.abs(w.n[1]); z.z = w.z - w.n[1] * 3.2 + rnd(-0.5, 0.5) * Math.abs(w.n[0]); z.win = c.win; z.st = 1; z.yaw = Math.atan2(w.n[1], w.n[0]); }
     else { const q = this.map.risers[c.ris]; z.x = q.x + rnd(-0.8, 0.8); z.z = q.z + rnd(-0.8, 0.8); if (!this.world.free(this.world.cell(z.x, z.z))) { z.x = q.x; z.z = q.z; } z.st = 0; z.t = jack ? 0.6 : Z.rise; }
     z.max = z.hp; if (rl === 1) z.sh = Math.round(zHp(n) * ROLE.shield.hp * zTough(Object.keys(this.P).length)); this.Z.push(z); this.emit({ t: 'zs', id: z.id, k: z.k, x: z.x, z: z.z, st: z.st }); if (rl === 1) this.tellRole(1); if (big) { this.houndId = z.id; this.emit({ t: 'gd', id: z.id, k: 'hound', x: z.x, z: z.z }); this.emit({ t: 'msg', big: HOUND.name, text: ROLE.tell.hound }); this.roleSaid = { ...this.roleSaid, hound: 1 }; }
@@ -313,20 +313,23 @@ export class Sim {
     if (z.st === 4 && tg && t > z.rdy && td > J.min && td < J.max && tg.y < 1.4 && (z.big || this.Z.filter(q => q.k === 1 && (q.st === 6 || q.st === 7)).length < 3) && W.walkable(z.x, z.z, tg.x, tg.z)) { z.tp = tg.id; this.doing(z, 6, J.w, 'crouch', { big: z.big ? 1 : 0 }); if (z.big) this.tellRole('hound'); return true; } return false;
   }
   // ---------- being hurt, going down, getting up ----------
+  // a friend far away is already a step further than we know: if that step took him out of reach, the bite goes into the air
+  ran(p, x, z, r) { if (p.id === 'h' || !p.cc) return false; const k = Math.min(0.35, (p.ms || 80) / 2000 + 0.05); return Math.hypot(p.x + (p.vx || 0) * k - x, p.z + (p.vz || 0) * k - z) > r; }
+  who(p, x, z) { if (x === undefined) return ''; let b = null, bd = 6; for (const q of this.Z) { const d = (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z); if (d < bd) { bd = d; b = q; } } if (!b) return ''; const a = (x - p.x) * -Math.sin(p.yaw) + (z - p.z) * -Math.cos(p.yaw), n = b.boss ? 'the one below' : b.k === 3 ? 'the thing from the sea' : b.big ? 'the big jackal' : b.k === 1 ? 'a jackal' : b.k === 4 ? 'the prisoner' : b.guard || b.rl ? 'a guard of the tomb' : b.crawl ? 'one that crawls' : b.spd > 3.5 ? 'a runner' : 'one of the dead'; return n + (a < -0.3 ? ', from behind' : ''); }
   hurt(p, dmg, x, z) {
-    if (p.down || p.dead || this.away(p) || this.t < (p.safeT || 0)) return;
+    if (p.down || p.dead || this.away(p) || this.t < (p.safeT || 0)) return; if (p.id !== 'h' && p.stT !== undefined && p.cc && this.t - p.stT > 0.9) { p.lagged = 1; return; }   // nothing has been heard from him for a second: he cannot run, so nobody may bite
     if (p.shield > 0 && x !== undefined && dmg < 500) { const ex = x - p.x, ez = z - p.z, l = Math.hypot(ex, ez) || 1; if ((ex * -Math.sin(p.yaw) + ez * -Math.cos(p.yaw)) / l < -0.2) {   // from behind: the door on the back takes it
       p.shield = Math.max(0, p.shield - dmg); this.emit({ t: 'sh', v: p.shield / SHIELD.hp, x, z }, p.id); if (!p.shield) this.emit({ t: 'msg', text: 'Your shield is broken. The workbench can make another.' }, p.id); return; } }
     p.hp -= dmg; p.lastHurt = this.t; this.emit({ t: 'hurt', hp: Math.max(0, p.hp), x, z }, p.id);
     if (p.hp > 0) return;
     p.hp = 0; p.down = true; p.downs++; p.rev = 0; p.revBy = null; const hadRoh = p.perks.includes('roh'); p.perks = []; p.max = PLAYER.hp; this.dirty = true;
     if (this.solo() && hadRoh) { p.downT = this.t + PLAYER.soloDown; p.self = true; } else { p.downT = this.t + PLAYER.bleed; p.self = false; }
-    this.emit({ t: 'down', id: p.id, self: p.self }); if (!this.fell && G_ok(this)) { this.fell = 1; this.say('w_down'); }
+    this.emit({ t: 'down', id: p.id, self: p.self, w: this.own1 ? 'your own blast' : this.who(p, x, z) }); if (!this.fell && G_ok(this)) { this.fell = 1; this.say('w_down'); }
     this.checkOver();
   }
   getUp(p, by) { p.down = false; p.hp = p.max; p.lastHurt = this.t; p.rev = 0; this.dirty = true; this.emit({ t: 'up', id: p.id, by: by || 0 }); if (by && this.P[by]) { this.P[by].saves = (this.P[by].saves || 0) + 1; this.give(this.P[by], PTS.revive); } }
   checkOver() {
-    const G = this.G; if (G.phase === 'lobby' || G.over) return;
+    const G = this.G; this.chkT = 0; if (G.phase === 'lobby' || G.over) return; if (this.gone && Object.keys(this.P).length && Object.values(this.gone).some(g => g.fit && g.outT !== undefined && this.t - g.outT < 20 && this.t >= g.outT)) { this.chkT = this.t + 1; return; }   // somebody's line broke a moment ago: the night waits for him
     const all = Object.values(this.P); if (!all.length) return;
     if (all.some(p => !p.dead && (!p.down || p.self))) return;
     G.over = { round: G.round, stats: all.map(p => ({ id: p.id, name: p.name, kills: p.kills, heads: p.heads, downs: p.downs, saves: p.saves || 0, pts: p.pts })) }; G.phase = 'over'; this.dirty = true; this.emit({ t: 'over', over: G.over });
@@ -335,7 +338,7 @@ export class Sim {
   // ---------- what players do ----------
   act(id, m) {
     const p = this.P[id], G = this.G; if (!p) return;
-    if (m.t === 'st') { this.aside(p, m.aw | 0); if (!p.dead && !(this.t < p.warpT)) { p.x = +m.x || 0; p.y = +m.y || 0; p.z = +m.z || 0; } p.yaw = +m.yaw || 0; p.pitch = +m.pitch || 0; p.w = m.w; p.up = Math.min(2, m.up | 0); p.md = (m.md | 0) & 16383; if (Array.isArray(m.inv)) p.inv = m.inv.slice(0, 4); p.fl = m.fl | 0; p.dry = m.dry ? 1 : 0; p.air = m.air ? 1 : 0; if (p.air) p.airT = this.t; return; }
+    if (m.t === 'st') { this.aside(p, m.aw | 0); if (p.lagged) { p.lagged = 0; p.safeT = Math.max(p.safeT || 0, this.t + 0.8); } p.stT = this.t; if (m.c) { const q = m.c - (p.cc || 0), X = +m.x || 0, Zz = +m.z || 0; if (q > 0.02 || q < 0) { const ok = q > 0 && q < 0.6, k = ok ? Math.hypot(X - p.cx, Zz - p.cz) / q < 14 : 0; p.vx = k ? (X - p.cx) / q : 0; p.vz = k ? (Zz - p.cz) / q : 0; p.cc = m.c; p.cx = X; p.cz = Zz; } } if (!p.dead && !(this.t < p.warpT)) { p.x = +m.x || 0; p.y = +m.y || 0; p.z = +m.z || 0; } p.yaw = +m.yaw || 0; p.pitch = +m.pitch || 0; p.w = m.w; p.up = Math.min(2, m.up | 0); p.md = (m.md | 0) & 16383; if (Array.isArray(m.inv)) p.inv = m.inv.slice(0, 4); p.fl = m.fl | 0; p.dry = m.dry ? 1 : 0; p.air = m.air ? 1 : 0; if (p.air) p.airT = this.t; return; }
     if (G.phase !== 'play' && G.phase !== 'between') return;
     if (m.t === 'hit') {
       const z = this.Z.find(q => q.id === m.z); if (!z) return;
@@ -352,7 +355,7 @@ export class Sim {
     }
     if (m.t === 'gz') { const z = this.bossZ; if (z && !p.down && !p.dead) { z.gaze = id; z.gazeT = this.t + 8; z.tgT = 0; } return; }   // looked him in the eyes
     if (m.t === 'fx') { this.emit({ ...m, from: id }); return; }                       // shots, grenades: so the others see and hear them
-    if (m.t === 'own') { const d = Math.max(0, Math.min(60, +m.d || 0)); if (d > 0 && this.t > (p.ownT || 0)) { p.ownT = this.t + 0.2; this.hurt(p, d, +m.x || p.x, +m.z || p.z); } return; }
+    if (m.t === 'own') { const d = Math.max(0, Math.min(60, +m.d || 0)); if (d > 0 && this.t > (p.ownT || 0)) { p.ownT = this.t + 0.2; this.own1 = 1; this.hurt(p, d, +m.x || p.x, +m.z || p.z); this.own1 = 0; } return; }
     if (m.t === 'power') { const Q = POWER[m.k]; if (Q && !p.down && !p.dead && p.up && p.w === m.k && this.t >= (p.powT || 0)) { p.powT = this.t + Q.cd - 0.4; this.power(m.k, Q, p, +m.x || 0, +m.z || 0, +m.dx || 0, +m.dz || 0); } return; }
     if (m.t === 'decoy') { G.decoy = { x: m.x, z: m.z, t: this.t + DECOY.life, by: id }; this.dirty = true; this.emit({ t: 'decoy', x: m.x, z: m.z }); return; }
     if (m.t === 'revive') { const q = this.P[m.id]; if (q && q.down && !q.self && !p.down && !p.dead && d2(p.x, p.z, q.x, q.z) < 4.5) { q.revBy = id; q.revAt = this.t; p.rvOn = this.t; } return; }
@@ -897,7 +900,7 @@ export class Sim {
       if (z.st !== 5 && !z.crawl && (z.st !== 4 || td >= rc || z.big && (t > z.howlT || z.off > t)) && (z.k === 1 ? this.dogStep(z, dt, tg, td, live) : z.rl && this.roleStep(z, dt, tg, td, live))) continue;
       if (z.st === 5) {
         z.t -= dt; if (tg) z.yaw = Math.atan2(tg.z - z.z, tg.x - z.x);
-        if (z.t <= 0) { if (!z.hitDone) { z.hitDone = true; z.t = Z.cool; if (tg && td < rc + 0.45 && tg.y < 2.6) { const bash = z.rl === 1 && z.sh > 0; this.hurt(tg, z.big ? HOUND.dmg : z.k ? JACKAL.dmg : bash ? ROLE.shield.dmg : z.el ? ELITE.dmg : Z.dmg, z.x, z.z); if (bash) { this.emit({ t: 'gd', id: z.id, k: 'bash', x: z.x, z: z.z }); if (!tg.down) this.emit({ t: 'push', x: (tg.x - z.x) / (td || 1) * ROLE.shield.push, z: (tg.z - z.z) / (td || 1) * ROLE.shield.push, up: 2 }, tg.id); } } } else { z.st = 4; if (z.big) { z.off = t + 1.3; z.rdy = Math.min(z.rdy || 0, t + 1.1); } } }
+        if (z.t <= 0) { if (!z.hitDone) { z.hitDone = true; z.t = Z.cool; if (tg && td < rc + 0.45 && tg.y < 2.6 && !this.ran(tg, z.x, z.z, rc + 0.6)) { const bash = z.rl === 1 && z.sh > 0; this.hurt(tg, z.big ? HOUND.dmg : z.k ? JACKAL.dmg : bash ? ROLE.shield.dmg : z.el ? ELITE.dmg : Z.dmg, z.x, z.z); if (bash) { this.emit({ t: 'gd', id: z.id, k: 'bash', x: z.x, z: z.z }); if (!tg.down) this.emit({ t: 'push', x: (tg.x - z.x) / (td || 1) * ROLE.shield.push, z: (tg.z - z.z) / (td || 1) * ROLE.shield.push, up: 2 }, tg.id); } } } else { z.st = 4; if (z.big) { z.off = t + 1.3; z.rdy = Math.min(z.rdy || 0, t + 1.1); } } }
         continue;
       }
       if (tg && td < rc && tg.y < 2.6) { z.st = 5; z.t = Z.windup; z.hitDone = false; this.emit({ t: 'za', id: z.id }); continue; }
@@ -906,7 +909,7 @@ export class Sim {
       else { if (t >= z.pkT) { z.pk = Math.random(); z.pkT = t + rnd(1, 2.6); }   // every second or two it changes its mind about which way round
         const cl = W.downhill(z.x, z.z, z.pk); if (cl < 0) { if (tg && !G.decoy) { if (!z.lostT || t - z.lostT > 6) z.lostT = t; else if (t - z.lostT > 2.5) { z.lostT = 0; this.findWay(z, live); } } continue; } ax = W.cx(cl) + (z.ox || 0); az = W.cz(cl) + (z.oz || 0); if (cl === W.cell(z.x, z.z)) { if (G.decoy) continue; if (tg) { ax = tg.x; az = tg.z; } } }
       const dx = ax - z.x, dz = az - z.z, d = Math.hypot(dx, dz); if (d < 0.02) continue;
-      const slow = z.hitT && t - z.hitT < 0.25 && !z.k ? 0.55 : z.slow > t ? 0.35 : this.rush > t && !z.k && !z.crawl ? Math.max(1, 4.6 / z.spd) : z.big && z.rage > t ? HOUND.howl.fast : 1, s = Math.min(d, z.spd * slow * dt), nx = z.x + dx / d * s, nz = z.z + dz / d * s;
+      const slow = z.hitT && t - z.hitT < 0.25 && !z.k ? 0.55 : z.slow > t ? 0.35 : this.rush > t && !z.k && !z.crawl ? Math.max(1, 3.9 / z.spd) : z.big && z.rage > t ? HOUND.howl.fast : 1, s = Math.min(d, z.spd * slow * dt), nx = z.x + dx / d * s, nz = z.z + dz / d * s;
       z.x = nx; z.z = nz;
       let dy = Math.atan2(dz, dx) - z.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); z.yaw += dy * Math.min(1, dt * 9);
     }
@@ -914,6 +917,7 @@ export class Sim {
     if (this.seaT && t > this.seaT && !G.lair) { this.seaT = 0; this.spawnSea(live); }
     for (let i = this.bombs.length - 1; i >= 0; i--) { const q = this.bombs[i]; if (t < q.at) continue; this.bombs.splice(i, 1); for (const p of live) if (d2(p.x, p.z, q.x, q.z) < SEA.spitR * SEA.spitR && p.y < 2.6) this.hurt(p, SEA.spitDmg, q.x, q.z); }
     if (this.moonT && t > this.moonT) { this.moonT = 0; this.sawMoon++; if (this.moonOpen() && G.quest.boss !== 2 && (this.sawMoon === 2 || this.sawMoon === 5)) this.say('p_moon'); }
+    if (this.chkT && t > this.chkT) this.checkOver();
     if (this.walkT && t > this.walkT) { this.walkT = 0; this.omen('dark'); this.emit({ t: 'omen', k: 'walks', x: this.walkAt[0], z: this.walkAt[1] }); }
     if (this.darkEnd && t > this.darkEnd) {   // the light comes back, and they are nearer than they were
       this.darkEnd = 0; for (const z of this.Z) { if (z.st !== 4 || z.boss) continue; let b = null, bd = 1e9; for (const p of live) { const d = d2(z.x, z.z, p.x, p.z); if (d < bd) { bd = d; b = p; } } if (!b) continue; bd = Math.sqrt(bd); let go = Math.min(6, bd * 0.45, bd - 3.2); while (go > 0.3) { const nx = z.x + (b.x - z.x) / bd * go, nz = z.z + (b.z - z.z) / bd * go; if (W.free(W.cell(nx, nz)) && W.walkable(z.x, z.z, nx, nz)) { z.x = nx; z.z = nz; break; } go -= 0.7; } } }

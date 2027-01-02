@@ -10,7 +10,21 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Ahiram's Curse</title>
+<link rel="preload" href="fnt/cut.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fnt/grenze-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+(function () {
+  var E = document.documentElement, far = 'https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-', on = function () { E.classList.add('ink'); };
+  try {
+    window.__acFonts = Promise.all([['Ahiram Cut', 'cut', 400, 'normal'], ['Grenze', 'grenze-400', 400, 'normal', '400-normal'], ['Grenze', 'grenze-600', 600, 'normal', '600-normal'], ['Grenze', 'grenze-500i', 500, 'italic', '500-italic']].map(function (q) {
+      var f = new FontFace(q[0], "url(fnt/" + q[1] + ".woff2) format('woff2')" + (q[4] ? ', url(' + far + q[4] + ".woff2) format('woff2')" : ''), { weight: String(q[2]), style: q[3] }); document.fonts.add(f); return f.load().then(function () { return true; }, function () { return false; });
+    })); window.__acFonts.then(on);
+  } catch (e) { window.__acFonts = null; on(); }
+  setTimeout(on, 6000);
+})();
+</script>
 <style>
+#load b,#load span{opacity:0}.ink #load b,.ink #load span{opacity:1;transition:opacity .35s}
 :root{--u:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070c;color:#e8e2d2;font-family:var(--txt);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
@@ -176,9 +190,6 @@ body.touch.lefty #prompt{left:60%}body.touch.lefty #feed{left:calc(var(--sl) + c
 @media (max-width:430px){#setBody .set label,.keyrow>span{flex-basis:34%;font-size:calc(var(--u)*14px)}}
 @media (max-height:430px){body.touch #pts{bottom:calc(var(--sb) + calc(var(--u)*40px));right:calc(var(--sr) + calc(var(--u)*250px))}body.touch #pop{display:none}#prompt{top:56%}}
 /* ================= version 38: the look. Letters, plates and buttons are made when the game starts (gfx.js); until then, and without them, plain colours ================= */
-@font-face{font-family:Grenze;font-weight:400;font-display:swap;src:url(fnt/grenze-400.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Grenze;font-weight:600;font-display:swap;src:url(fnt/grenze-600.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:Grenze;font-weight:500;font-style:italic;font-display:swap;src:url(fnt/grenze-500i.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.2/files/grenze-latin-500-italic.woff2) format('woff2')}
 :root{--cut:'Ahiram Cut',Grenze,Georgia,serif;--txt:Grenze,Georgia,'Times New Roman',serif;--bone:#eadfc6;--old:#b8a888;--dim:#877961;--wet:#e2301c;--blood:#8e140b;--ember:#ffb45e;--night:#080506}
 html,body{background:var(--night);color:var(--bone);font-family:var(--txt);font-size:calc(var(--u)*17px);font-variant-numeric:lining-nums}
 /* ----- buttons ----- */
@@ -249,7 +260,7 @@ input[type=range]::-moz-range-thumb{width:calc(var(--u)*21px);height:calc(var(--
 #pts{font:400 calc(var(--u)*19px)/1 var(--cut);text-shadow:0 2px 0 #000,0 0 calc(var(--u)*7px) rgba(0,0,0,.9)}#pts div{font-size:calc(var(--u)*18px);color:#d3c4a2}#pts div.me{font-size:calc(var(--u)*36px);color:#ffe2a4}#pts div i{font:600 calc(var(--u)*15px)/1 var(--txt);color:#cdbf9f}#pts.many div:not(.me){font-size:calc(var(--u)*16px)}#pop{font:400 calc(var(--u)*24px)/1 var(--cut)}#pop span{color:#ffce54;text-shadow:0 2px 0 #000,0 0 calc(var(--u)*8px) #000}#pop span.neg{color:#ff5a40}
 #ammo{text-shadow:0 2px 0 #000,0 0 calc(var(--u)*7px) rgba(0,0,0,.9)}#aName{font:400 calc(var(--u)*19px)/1.1 var(--cut);color:#d9c9a6}#aName.up{color:#ffb45e}#aMag{font:400 calc(var(--u)*58px)/.86 var(--cut);color:#f6ead0;letter-spacing:-.01em}#aMag.low{color:#ff3b22}#aRes{font:400 calc(var(--u)*27px)/1 var(--cut);color:#c9b994;opacity:1}#aExtra{display:flex;justify-content:flex-end;align-items:center;gap:calc(var(--u)*7px);min-height:calc(var(--u)*22px);margin-top:calc(var(--u)*3px);font:600 calc(var(--u)*15px)/1.1 var(--txt);color:#e4d6b6;opacity:1}#aExtra svg{width:calc(var(--u)*20px);height:calc(var(--u)*20px);fill:#e4d6b6;filter:drop-shadow(0 1px 1px #000)}#aExtra .gx{display:inline-flex;gap:1px}#aExtra .gx svg.no{opacity:.22}#aExtra b{font:400 calc(var(--u)*17px)/1 var(--cut)}
 #prompt{border:calc(var(--u)*8px) solid #5b4a32;border-image:var(--glass,none) 44 fill/calc(var(--u)*20px)/calc(var(--u)*4px) round;border-radius:0;background:none;padding:calc(var(--u)*3px) calc(var(--u)*9px);font:600 calc(var(--u)*19px)/1.2 var(--txt);color:#f0e4c8;text-shadow:0 1px 2px #000}#prompt b{font:400 1.12em/1 var(--cut);color:#ffc45a;letter-spacing:.01em}#prompt kbd{display:inline-block;min-width:calc(var(--u)*26px);padding:calc(var(--u)*3px) calc(var(--u)*7px) 1px;border-radius:0;background:linear-gradient(100deg,#fbeccb,#c9af80);color:#1a0b07;font:400 calc(var(--u)*18px)/1 var(--cut);text-align:center;text-shadow:none;clip-path:polygon(0 12%,9% 0,58% 5%,100% 0,95% 46%,100% 88%,88% 100%,40% 95%,6% 100%,3% 52%)}body.touch #prompt{border-image-source:var(--chosen,none);background:none;padding:calc(var(--u)*7px) calc(var(--u)*12px)}
-#msg b{font:400 clamp(calc(var(--u)*34px),8.4vw,calc(var(--u)*62px))/.95 var(--cut);color:#f0dcb4;letter-spacing:.012em;text-shadow:0 calc(var(--u)*3px) 0 #000,0 0 calc(var(--u)*26px) rgba(196,28,10,.85)}#msg span{font:600 calc(var(--u)*19px)/1.3 var(--txt);color:#ded1b4}
+#msg b{font:400 clamp(calc(var(--u)*34px),8.4vw,calc(var(--u)*62px))/.95 var(--cut);color:#f0dcb4;letter-spacing:.012em;text-shadow:0 calc(var(--u)*3px) 0 #000,0 0 calc(var(--u)*26px) rgba(196,28,10,.85)}#msg span{font:400 calc(var(--u)*19px)/1.3 var(--cut);letter-spacing:.03em;word-spacing:.12em;color:#ded1b4}
 #zone{font:400 calc(var(--u)*22px)/1 var(--cut);letter-spacing:.05em;text-transform:none;color:#d6c6a2;text-shadow:0 2px 0 #000,0 0 calc(var(--u)*10px) #000}#feed{font:600 calc(var(--u)*16.5px)/1.25 var(--txt);color:#ded1b4}
 #fxbar b{font:400 calc(var(--u)*18px)/1 var(--cut);padding:calc(var(--u)*7px) calc(var(--u)*11px) calc(var(--u)*5px);border-radius:0;border:0;background:rgba(8,5,6,.76);box-shadow:inset 0 -2px 0 currentColor;clip-path:polygon(0 8%,3% 0,60% 4%,100% 0,98% 60%,100% 94%,52% 100%,2% 95%)}
 #mnote b{font:400 clamp(calc(var(--u)*28px),6.4vw,calc(var(--u)*46px))/1 var(--cut);letter-spacing:.012em}#mnote span{font:600 calc(var(--u)*18px) var(--txt)}.mate .tx{font:600 calc(var(--u)*16px) var(--txt)}#downed{font:400 calc(var(--u)*34px)/1 var(--cut);color:#ff5a40;text-shadow:0 calc(var(--u)*3px) 0 #000,0 0 calc(var(--u)*18px) #000}#downed i{font:600 calc(var(--u)*18px)/1.3 var(--txt)}
@@ -278,15 +289,28 @@ body.list #touch,body.list #zone,body.list #fxbar{opacity:.12}#board{z-index:6}
 .pc svg{display:block;width:74%;height:74%;margin:13%;color:#c9b487;opacity:.35}.pc.on svg{opacity:.95;color:#f0d28c}
 @media (max-height:480px){#lobby .code,#lCode{font-size:clamp(calc(var(--u)*54px),19vh,calc(var(--u)*84px))!important;line-height:1!important}#lobby:has(li:nth-child(5)) .plist li,#lList:has(li:nth-child(5)) li{padding:0 calc(var(--u)*8px);min-height:calc(var(--u)*32px)}#lobby:has(li:nth-child(5)) .sub:last-child{display:none}}
 #pause:not([hidden])~#story,#over:not([hidden])~#story{visibility:hidden}
-@media (min-height:481px) and (max-height:680px) and (min-aspect-ratio:11/10){#title{zoom:.7}}#skipw{position:fixed;left:50%;transform:translateX(-50%);bottom:max(7%,env(safe-area-inset-bottom));z-index:8;background:rgba(10,8,8,.6);border:1px solid rgba(214,190,130,.4);border-radius:6px;color:#e8dcc0;font:400 calc(var(--u)*18px)/1 var(--cut);padding:calc(var(--u)*9px) calc(var(--u)*14px);cursor:pointer}#skipw[hidden]{display:none}#pause:not([hidden])~#skipw{visibility:hidden}@media (max-height:480px){#story{top:7%!important;font-size:calc(var(--u)*16.5px)!important;width:min(calc(var(--u)*460px),56vw)!important}}</style>
+@media (min-height:481px) and (max-height:680px) and (min-aspect-ratio:11/10){#title{zoom:.7}}#skipw{position:fixed;left:50%;transform:translateX(-50%);bottom:max(7%,env(safe-area-inset-bottom));z-index:8;background:rgba(10,8,8,.6);border:1px solid rgba(214,190,130,.4);border-radius:6px;color:#e8dcc0;font:400 calc(var(--u)*18px)/1 var(--cut);padding:calc(var(--u)*9px) calc(var(--u)*14px);cursor:pointer}#skipw[hidden]{display:none}#pause:not([hidden])~#skipw{visibility:hidden}@media (max-height:480px){#story{top:7%!important;font-size:calc(var(--u)*17px)!important;width:min(calc(var(--u)*460px),56vw)!important}}#menu:not([hidden])~canvas,#pause:not([hidden])~canvas,#over:not([hidden])~canvas,#settings:not([hidden])~canvas{visibility:hidden}#bFull{display:none;position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 4px);right:calc(max(12px,env(safe-area-inset-right)) + 4px);z-index:9;align-items:center;gap:.5em;background:rgba(10,8,8,.55);border:1px solid rgba(214,190,130,.4);border-radius:6px;color:#e8dcc0;font:400 calc(var(--u)*18px)/1 var(--cut);padding:calc(var(--u)*9px) calc(var(--u)*13px);cursor:pointer}#bFull:hover{background:rgba(120,20,12,.7)}body:has(#menu:not([hidden])) #bFull:not([hidden]),body:has(#pause:not([hidden])) #bFull:not([hidden]),body:has(#lobby:not([hidden])) #bFull:not([hidden]){display:flex}body.insettings #bFull,body:has(#locker:not([hidden])) #bFull:not([hidden]){display:none}.ln{text-decoration:none;margin-left:.6em;color:#8fc27e;white-space:nowrap}.ln.mid{color:#d9b25a}.ln.slow{color:#e06a4a}#lobby.screen{background:linear-gradient(90deg,rgba(8,4,5,.86) 0,rgba(8,4,5,.72) 30%,rgba(8,4,5,0) 48%);display:flex;align-items:stretch;justify-content:flex-start;gap:calc(var(--u)*14px);overflow:hidden;padding:calc(var(--u)*16px) max(calc(var(--u)*18px),env(safe-area-inset-right)) calc(var(--u)*14px) max(calc(var(--u)*18px),env(safe-area-inset-left))}#lobby[hidden]{display:none}
+#lobby .panel{width:calc(var(--u)*380px);flex:0 0 auto;margin:0;display:flex;flex-direction:column;min-height:0}#lobby .ltop{display:flex;align-items:center;gap:calc(var(--u)*12px)}#lobby .code{font-size:calc(var(--u)*68px)!important;margin:0}#lobby .ltop .btn{flex:0 0 auto;width:auto}
+#lobby .plist{flex:0 1 auto;overflow:auto;margin:calc(var(--u)*8px) 0;display:block!important}#lobby .plist li{position:relative;cursor:pointer;display:flex;align-items:center;gap:calc(var(--u)*10px);margin:0 0 calc(var(--u)*5px);padding:calc(var(--u)*6px) calc(var(--u)*10px);border:1px solid rgba(214,190,130,.22);border-image:none;background:rgba(14,9,8,.62);border-radius:3px;min-height:calc(var(--u)*46px)}#lobby .plist li.on{border-color:#d8b25c;background:rgba(74,18,12,.62)}
+#lobby .plist li>i{width:calc(var(--u)*9px);height:calc(var(--u)*30px);flex:0 0 auto}#lobby .plist li>div{flex:1;min-width:0}#lobby .plist li b{display:block;font:400 calc(var(--u)*21px)/1.05 var(--cut);color:#f0e4c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lobby .plist small{display:block;font:500 calc(var(--u)*13px)/1.2 var(--txt);color:#b3a68c}#lobby .plist em{font:400 calc(var(--u)*18px)/1 var(--cut);color:#e0a24a;text-align:right;font-style:normal}#lobby .plist em.ok{color:#8fc27e}#lobby .plist li>u{position:absolute;left:0;bottom:0;height:3px;background:#c8401e;transition:width .6s}
+#lobby .row{margin-top:calc(var(--u)*8px)}#lobby .btn:disabled{opacity:.6}#lNote{min-height:calc(var(--u)*20px)}
+#lCard{width:calc(var(--u)*330px);flex:0 0 auto;margin-left:auto;align-self:stretch;overflow:auto;background:rgba(10,6,6,.66);border:1px solid rgba(214,190,130,.22);border-radius:3px;padding:calc(var(--u)*12px) calc(var(--u)*14px)}#lCard .lh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:calc(var(--u)*6px)}#lCard .lh b{font:400 calc(var(--u)*28px)/1 var(--cut);color:#f3e3c0}#lCard .lh span{color:#b3a68c;font-size:calc(var(--u)*14px)}
+#lCard .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*7px) calc(var(--u)*6px);margin:calc(var(--u)*8px) 0}#lCard .grid b{display:block;font:400 calc(var(--u)*23px)/1 var(--cut);color:#e8c878}#lCard .grid span{font-size:calc(var(--u)*13px);color:#a79a80}
+#lCard .gk{display:grid;grid-template-columns:calc(var(--u)*96px) 1fr auto;column-gap:calc(var(--u)*8px);align-items:center;font-size:calc(var(--u)*15px);margin:calc(var(--u)*3px) 0;color:#dccfb0}#lCard .gk i{height:calc(var(--u)*7px);background:rgba(255,255,255,.08)}#lCard .gk u{display:block;height:100%;background:#b8381c}#lCard .gk small{display:none}#lCard table{width:100%;font-size:calc(var(--u)*14px)}#lCard td small{display:block;color:#8f8470}#lCard .l{text-align:left}
+@media (max-width:1020px) and (min-aspect-ratio:11/10){#lobby .panel{width:46vw}#lCard{width:30vw}}@media (max-height:480px) and (min-aspect-ratio:11/10){#lobby.screen{padding-top:6px;padding-bottom:6px}#lobby .code{font-size:calc(var(--u)*44px)!important}#lobby .plist li{min-height:calc(var(--u)*34px);padding:2px 8px;margin-bottom:3px}#lobby .plist li b{font-size:calc(var(--u)*17px)}#lobby .plist li>i{height:22px}#lobby .row{margin-top:4px}#lNote{font-size:12px;min-height:0;margin:0}#lCard{padding:6px 9px}}
+@media (max-aspect-ratio:11/10){#lobby.screen{flex-direction:column;justify-content:flex-end;gap:8px;background:linear-gradient(180deg,rgba(8,4,5,0) 30%,rgba(8,4,5,.9) 52%)}#lobby .panel{width:100%;flex:0 1 auto;max-height:50%}#lCard{width:100%;flex:0 1 auto;max-height:22%;order:-1;margin:0;margin-top:auto}}
+#getting{margin:calc(var(--u)*6px) 0 0 2px;font:500 calc(var(--u)*14px)/1.2 var(--txt);color:#b9a888;display:flex;align-items:center;gap:10px}#getting[hidden]{display:none}#getting i{display:block;width:calc(var(--u)*110px);height:4px;background:rgba(255,255,255,.12)}#getting u{display:block;height:100%;width:0;background:#c8401e;transition:width .5s}#loadBack{display:none;margin-top:14px;width:auto}body.getting #loadBack{display:block}body:has(#lobby:not([hidden])) #bFull:not([hidden]){display:none}
+@media (max-width:1020px),(max-height:480px){#lobby:not(.see) #lCard{display:none}}
+#curt{position:fixed;inset:0;z-index:99;background:#0b0a0c;color:#e9dcc0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8vw;font-size:calc(var(--u)*20px)}#curt[hidden]{display:none}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
-<div id="fps" hidden></div><button id="bFaster" class="btn small" hidden></button>
+<div id="fps" hidden></div><button id="bFull" hidden><svg viewBox="0 0 20 20" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg><span>Full screen</span></button><button id="bFaster" class="btn small" hidden></button>
 <div id="hud" hidden>
   <div id="vgn"></div><div id="vig"></div><div id="gray"></div><div id="scope" hidden></div>
-  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div>
+  <div id="hitm"></div>
   <div id="zone"></div><div id="feed"></div>
   <div id="msg"><b></b><span></span></div>
   <div id="downed" hidden></div><div id="bar" hidden><i></i></div>
@@ -332,18 +356,20 @@ body.list #touch,body.list #zone,body.list #fxbar{opacity:.12}#board{z-index:6}
     </div></details>
     </div>
     <div id="status"></div>
+    <div id="getting" hidden><i><u></u></i><span></span></div>
     <div class="foot"><span id="best"></span><span id="ver"></span></div>
   </div>
 </div>
 
 <div id="lobby" class="screen" hidden>
   <div class="panel">
-    <div class="sub" style="margin:0">Give your friends this code</div>
-    <div class="code" id="lCode"></div>
+    <div class="ltop"><div class="code" id="lCode"></div><button class="btn small" id="lCopy">Copy the link</button></div>
     <ul class="plist" id="lList"></ul>
-    <div class="row"><button class="btn go" id="bStart">Start</button><button class="btn" id="bLeave" style="flex:0 0 110px">Leave</button></div>
     <div class="sub" id="lNote"></div>
+    <div class="row"><button class="btn go" id="bStart">Start the night</button></div>
+    <div class="row"><button class="btn small" id="bLk2">Locker</button><button class="btn small" id="bSet3">Settings</button><button class="btn small" id="bLeave">Leave</button></div>
   </div>
+  <div id="lCard"></div>
 </div>
 
 <div id="locker" class="screen" hidden>
@@ -370,10 +396,11 @@ body.list #touch,body.list #zone,body.list #fxbar{opacity:.12}#board{z-index:6}
     <h1 style="font-size:40px">The town is lost</h1>
     <div class="sub" id="oLine"></div>
     <table id="oTable"></table>
-    <div class="row"><button class="btn go" id="bAgain">Play again</button><button class="btn" id="bMenu">Menu</button></div>
+    <div class="row"><button class="btn go" id="bRoom" hidden>Back to the room</button><button class="btn go" id="bAgain">Play again</button><button class="btn" id="bMenu">Menu</button></div>
   </div>
 </div>
 
+<div id="curt" hidden></div>
 <div id="settings" class="screen" hidden>
   <div class="panel">
     <div class="row" id="setTabs"><b>Settings</b><button class="btn small" data-tab="sound">Sound</button><button class="btn small" data-tab="look">Sensitivity</button><button class="btn small" data-tab="ctl">Controls</button><button class="btn small" data-tab="pic">Picture</button><button class="btn small go" id="bSetBack">Done</button></div>
@@ -386,7 +413,7 @@ body.list #touch,body.list #zone,body.list #fxbar{opacity:.12}#board{z-index:6}
 
 <div id="gate" class="screen" hidden><div class="gt" id="gateT"></div><b>Touch to wake the dead</b></div>
 
-<div id="load"><i></i><b class="serif">Ahiram's Curse</b><span id="loadT">Lighting the lanterns…</span></div>
+<div id="load"><i></i><b class="serif">Ahiram's Curse</b><span id="loadT">Lighting the lanterns…</span><button class="btn small" id="loadBack">Back to the menu</button></div>
 <script src="vendor/peerjs.min.js"></script>
 <script type="module" src="boot.js"></script>
 </body>
