@@ -1319,6 +1319,28 @@ export function buildSky(scene) {
   return dome;
 }
 
+
+/* ================= who is still awake: lit windows with curtains, drawn from one picture ================= */
+function paneTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d'), r = rng(404);
+  for (let i = 0; i < 8; i++) { const x = i % 4 * 256, y = (i / 4 | 0) * 320, lx = x + 60 + r() * 136, ly = y + 60 + r() * 70; g.save(); g.beginPath(); g.rect(x, y, 256, 320); g.clip(); const A = [['#ffd89a', '#b06a24', '#3a1a08'], ['#ffca80', '#9a5418', '#2c1206'], ['#ffe2b0', '#a8743a', '#33200e']][i % 3], q = g.createRadialGradient(lx, ly, 6, lx, ly, 260); q.addColorStop(0, A[0]); q.addColorStop(0.3, A[1]); q.addColorStop(1, A[2]); g.fillStyle = q; g.fillRect(x, y, 256, 320);
+    g.fillStyle = 'rgba(30,12,4,.5)'; if (i === 1 || i === 5) { g.fillRect(x + 150, y + 150, 74, 170); g.fillRect(x + 158, y + 120, 58, 40); } if (i === 2) { g.fillRect(x + 30, y + 90, 60, 74); g.fillRect(x + 150, y + 70, 44, 56); } if (i === 6) { g.fillRect(lx - 1.5, y, 3, ly - y); g.beginPath(); g.moveTo(lx - 30, ly); g.lineTo(lx + 30, ly); g.lineTo(lx + 12, ly - 26); g.lineTo(lx - 12, ly - 26); g.fill(); } if (i === 0 || i === 7) { g.beginPath(); g.ellipse(x + 190, y + 300, 30, 24, 0, 0, 7); g.fill(); for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(x + 190 + (k - 4) * 9, y + 262 - (k * 7 % 5) * 7, 7, 26, (k - 4) * 0.22, 0, 7); g.fill(); } }
+    const cu = [0.5, 0.34, 0.2, 0.42, 0.28, 0.5, 0.16, 0.36][i]; for (const e of [0, 1]) for (let k = 0; k < 9; k++) { const w = 256 * cu / 9, xx = e ? x + 256 - (k + 1) * w : x + k * w, sh = Math.sin(k * 2.3 + i) * 0.5 + 0.5; g.fillStyle = `rgba(${90 + sh * 80 | 0},${48 + sh * 46 | 0},${22 + sh * 18 | 0},${0.62 + 0.25 * sh})`; g.beginPath(); g.moveTo(xx, y); g.lineTo(xx + w + 1, y); g.lineTo(xx + w + 1 + (e ? 4 : -4) * (k / 9), y + 320); g.lineTo(xx + (e ? 4 : -4) * (k / 9), y + 320); g.fill(); }
+    for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(20,10,4,${r() * 0.12})`; g.fillRect(x + r() * 256, y + r() * 320, 2 + r() * 20, 1 + r() * 9); } g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function litPanes(map, scene) {
+  const L = map.panes || [], out = { L, tick() { } }; if (!L.length) return out; const mk = tv => { const P = [], U = [], I = []; for (const q of L) { if (!!q.tv !== tv) continue; const c = Math.cos(q.ry), s = -Math.sin(q.ry), b = P.length / 3, k = q.k % 8, u0 = k % 4 / 4, v0 = 1 - ((k / 4 | 0) + 1) / 2; for (const [a, e] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(q.p[0] + c * a * q.w / 2, q.p[1] + e * q.h / 2, q.p[2] + s * a * q.w / 2); U.push(u0 + (a + 1) / 8, v0 + (e + 1) / 4); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; };
+  const t = paneTex(), a = new THREE.MeshBasicMaterial({ map: t, color: 0x9a8c7c, side: THREE.DoubleSide }), b = new THREE.MeshBasicMaterial({ map: t, color: 0x5a78b8, side: THREE.DoubleSide }); for (const [g, m] of [[mk(false), a], [mk(true), b]]) { const q = new THREE.Mesh(g, m); q.matrixAutoUpdate = false; scene.add(q); }
+  out.tick = t => { const f = 0.94 + 0.05 * Math.sin(t * 9) * Math.sin(t * 3.7); a.color.setRGB(0.42 * f, 0.37 * f, 0.32 * f); b.color.setRGB(0.20 + 0.10 * Math.sin(t * 7.3) * Math.sin(t * 2.9), 0.30 + 0.12 * Math.sin(t * 5.1), 0.62 + 0.10 * Math.sin(t * 11)); }; return out;
+}
+// the light on the far side of the water. It turns all night, although nobody has climbed up there for years
+function farLight(map, scene) {
+  const d = map.deco.find(q => q.t === 'lighthouse'); if (!d) return { tick() { } }; const G = new THREE.Group(), L = 95, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec3 p, n, w; void main(){ p = position; vec4 q = modelMatrix * vec4(position, 1.); w = cameraPosition - q.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: `uniform float k; varying vec3 p, n, w; void main(){ float u = clamp(p.x / ${L.toFixed(1)}, 0., 1.), e = abs(dot(normalize(n), normalize(w))); gl_FragColor = vec4(vec3(1., .93, .74) * pow(1. - u, 1.3) * (1. - .55 * exp(-u * 9.)) * pow(e, 1.7) * .075 * k, 1.); }` });
+  for (const e of [0, 1]) { const g = new THREE.CylinderGeometry(4.6, 0.35, L, 20, 1, true); g.translate(0, L / 2, 0); g.rotateZ(-Math.PI / 2); const q = new THREE.Mesh(g, m); q.rotation.y = e * Math.PI; q.frustumCulled = false; G.add(q); } G.position.set(d.x, 15.4, d.z); scene.add(G);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,244,214,1)', 'rgba(255,220,150,.3)'), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.copy(G.position); scene.add(sp);
+  return { tick(t, x, z) { const a = t * 0.42, to = -Math.atan2(z - d.z, x - d.x), c = Math.abs(Math.cos(a - to)), k = Math.pow(c, 60); G.rotation.y = a; const s = 2.2 + 15 * k; sp.scale.set(s, s, 1); sp.material.opacity = 0.45 + 0.55 * k; } };
+}
 export function buildDetails(map, world, scene, LOS) {
   const s = newSoup(), r = rng(1234), TH = 0.6, near = (x, z, d) => { for (const k of ['buys', 'perks', 'chests']) for (const o of map[k]) if (Math.hypot(o.x - x, o.z - z) < d) return true; for (const o of map.quest.mouths) if (Math.hypot(o.x - x, o.z - z) < 3) return true; for (const o of map.quest.cats) if (Math.hypot(o.ped[0] - x, o.ped[1] - z) < d) return true; for (const o of [map.power, map.forge, map.quest.tomb, ...map.quest.spots, ...map.quest.mouths, ...map.quest.scenes, map.quest.sign, ...map.deco.filter(d => ['floats', 'church', 'harness', 'oars', 'tackle', 'fishtable', 'netrack', 'barrels'].includes(d.t)), ...map.quest.cats.map(c => ({ x: c.ped[0], z: c.ped[1] })), ...map.lamps]) if (Math.hypot(o.x - x, o.z - z) < d) return true; for (const dd of map.doors) if (Math.hypot((dd.a[0] + dd.b[0]) / 2 - x, (dd.a[2] + dd.b[2]) / 2 - z) < d + 1.5) return true; return false; };
   const inTomb = (x, z) => x > 100 || x > -39.6 && x < -28.4 && z > -61.6 && z < -50.3; { const A = s.add; s.add = function (g, a, b, c, x, y, z, ...q) { const e = this.base.elements; return inTomb(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]) ? this : A.call(this, g, a, b, c, x, y, z, ...q); }; }
@@ -1333,7 +1355,7 @@ export function buildDetails(map, world, scene, LOS) {
     if (k < 0.55 && side(w.w / 2 + 0.6) && side(-w.w / 2 - 0.6)) { const col = [0x2f4a3a, 0x34485c, 0x5a3a2a][i % 3]; for (const d of [-1, 1]) { s.box(0.74, hh, 0.045, d * (w.w / 2 + 0.52), mid, -0.005, col); for (let j = 0; j < 6; j++) s.box(0.62, 0.02, 0.055, d * (w.w / 2 + 0.52), w.sill + 0.14 + j * (hh - 0.28) / 5, 0, 0x1a1a18); } }
     if (k > 0.3 && k < 0.62) { const col = [0x6a2a22, 0x2a4a5a, 0x6a5a2a, 0x3a4a2a][i % 4]; s.box(w.w + 0.7, 0.04, 1.0, 0, w.top + 0.5, 0.45, col, { rx: 0.42 }); for (let j = -2; j <= 2; j++) s.box(0.16, 0.045, 1.0, j * (w.w + 0.5) / 5, w.top + 0.5, 0.45, 0xb8ae96, { rx: 0.42 }); s.rod([w.w / 2 + 0.3, w.top + 0.3, 0.9], [w.w / 2 + 0.3, w.top + 0.25, 0], 0.012, 0.012, 0x1a1a18); s.rod([-w.w / 2 - 0.3, w.top + 0.3, 0.9], [-w.w / 2 - 0.3, w.top + 0.25, 0], 0.012, 0.012, 0x1a1a18); }
     else if (k >= 0.62 && k < 0.86) signs.push({ x: ox + w.n[0] * 0.03, y: w.top + 0.75, z: oz + w.n[1] * 0.03, ry, t: WORDS[i % WORDS.length] });
-    if (r() < 0.4 && side(w.w / 2 + 1.9)) { const d = w.w / 2 + 1.9; s.box(0.82, 0.52, 0.3, d, 3.5, 0.13, 0x8f8f88).box(0.6, 0.36, 0.02, d, 3.5, 0.29, 0x2a2a2a).box(0.86, 0.04, 0.34, d, 3.22, 0.13, 0x4a4a46); s.rod([d + 0.3, 3.25, 0.05], [d + 0.3, 0.3, 0.05], 0.014, 0.014, 0x3a3a38); }
+    if (r() < 0.4 && side(w.w / 2 + 1.9) && !(map.covered && map.covered(w.x, w.z, w.n[0], w.n[1]))) { const d = w.w / 2 + 1.9; s.box(0.82, 0.52, 0.3, d, 3.5, 0.13, 0x8f8f88).box(0.6, 0.36, 0.02, d, 3.5, 0.29, 0x2a2a2a).box(0.86, 0.04, 0.34, d, 3.22, 0.13, 0x4a4a46); s.rod([d + 0.3, 3.25, 0.05], [d + 0.3, 0.3, 0.05], 0.014, 0.014, 0x3a3a38); }
   });
   // ----- doors: a heavy lintel over each passage
   for (const d of map.doors) { if (d.power) continue; const w = d.b[0] - d.a[0], t = d.b[2] - d.a[2], cx = (d.a[0] + d.b[0]) / 2, cz = (d.a[2] + d.b[2]) / 2; s.at(cx, 0, cz, w > t ? 0 : H); const L = Math.max(w, t), th = Math.min(w, t); s.box(L + 0.5, 0.36, th + 0.14, 0, d.b[1] + 0.18, 0, STONE).box(0.5, 0.5, th + 0.2, 0, d.b[1] + 0.2, 0, 0x6a5e4e); }
@@ -1343,7 +1365,7 @@ export function buildDetails(map, world, scene, LOS) {
     const w = b.b[0] - b.a[0], d = b.b[2] - b.a[2], L = Math.max(w, d), th = Math.min(w, d), top = b.b[1], cx = (b.a[0] + b.b[0]) / 2, cz = (b.a[2] + b.b[2]) / 2;
     if (b.c === 1 && (b.m === 'stone' || b.m === 'plaster') && top >= 4.5 && top - b.a[1] >= 0.8 && th < 1 && L >= 0.6) w > d ? s.box(w, 0.2, d + 0.16, cx, top - 0.1, cz, b.m === 'stone' ? 0x6e6352 : 0x8a7a60) : s.box(w + 0.16, 0.2, d, cx, top - 0.1, cz, b.m === 'stone' ? 0x6e6352 : 0x8a7a60);
     if (b.c === 1 && b.m === 'castle' && top >= 5 && top - b.a[1] >= 1 && th < 1.2 && L >= 2.4) { const n = Math.floor(L / 1.3); for (let i = 0; i < n; i++) { const u = -L / 2 + (i + 0.5) * L / n; w > d ? s.box(L / n * 0.55, 0.55, d, cx + u, top + 0.27, cz, 0x6c6454) : s.box(w, 0.55, L / n * 0.55, cx, top + 0.27, cz + u, 0x6c6454); } }
-    if (b.m === 'roof' && w * d >= 45 && top >= 4.5) { const px = cx + (r() - 0.5) * w * 0.4, pz = cz + (r() - 0.5) * d * 0.4; s.cyl(0.55, 0.55, 1.0, px, top + 0.9, pz, 0x9a9a94, { seg: 12 }).cyl(0.58, 0.58, 0.05, px, top + 1.42, pz, 0x6a6a66, { seg: 12 }); for (const [ax, az] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) s.box(0.05, 0.4, 0.05, px + ax, top + 0.2, pz + az, 0x2a2a2a); const qx = cx - (px - cx) * 0.9, qz = cz - (pz - cz) * 0.9; s.cyl(0.42, 0.1, 0.14, qx, top + 0.75, qz, 0xb8b8b0, { seg: 12, rx: 0.9, ry: r() * 6 }).box(0.04, 0.75, 0.04, qx, top + 0.37, qz, 0x2a2a2a); }
+    if (b.m === 'roof' && w * d >= 45 && top >= 4.5 && !(map.roofAt && b.a[1] === 7)) { const px = cx + (r() - 0.5) * w * 0.4, pz = cz + (r() - 0.5) * d * 0.4; s.cyl(0.55, 0.55, 1.0, px, top + 0.9, pz, 0x9a9a94, { seg: 12 }).cyl(0.58, 0.58, 0.05, px, top + 1.42, pz, 0x6a6a66, { seg: 12 }); for (const [ax, az] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) s.box(0.05, 0.4, 0.05, px + ax, top + 0.2, pz + az, 0x2a2a2a); const qx = cx - (px - cx) * 0.9, qz = cz - (pz - cz) * 0.9; s.cyl(0.42, 0.1, 0.14, qx, top + 0.75, qz, 0xb8b8b0, { seg: 12, rx: 0.9, ry: r() * 6 }).box(0.04, 0.75, 0.04, qx, top + 0.37, qz, 0x2a2a2a); }
   }
   // ----- along the walls: rubble and rubbish in town, stones and weeds in the ruins
   let n = 0; const stepC = 2;
@@ -1365,7 +1387,7 @@ export function buildDetails(map, world, scene, LOS) {
     const cnt = Math.floor((L - 0.8) / 3.4); if (cnt < 1) continue;
     for (const side of [1, -1]) for (let i = 0; i < cnt; i++) {
       const u = (ax ? b.a[0] : b.a[2]) + (L - (cnt - 1) * 3.4) / 2 + i * 3.4, nx = ax ? 0 : side, nz = ax ? side : 0, x = ax ? u : (side > 0 ? b.b[0] : b.a[0]), z = ax ? (side > 0 ? b.b[2] : b.a[2]) : u, k = r(), k2 = r(), k3 = r();
-      if (slots > 190 || !street(x + nx * 0.7, z + nz * 0.7) || !street(x + nx * 1.5, z + nz * 1.5) || taken(x, z, 2.2)) continue;
+      if (slots > 190 || !street(x + nx * 0.7, z + nz * 0.7) || !street(x + nx * 1.5, z + nz * 1.5) || taken(x, z, 2.2) || map.covered && map.covered(x, z, nx, nz)) continue;
       slots++; const ry = Math.atan2(nx, nz), zk = world.zoneAt(x + nx, z + nz), town = b.m !== 'castle' && zk !== 'R' && zk !== 'C', wx = (d, o) => x + nx * o + Math.cos(ry) * d, wz = (d, o) => z + nz * o - Math.sin(ry) * d;
       s.at(x + nx * 0.02, 0, z + nz * 0.02, ry);
       if (town) {
@@ -1408,8 +1430,10 @@ export function buildDetails(map, world, scene, LOS) {
   // ----- cats: they sit by the plant pots and bolt when you come close; moths at the lamps
   const cats = catSpots.slice(0, 7).map((q, i) => { const R = makeCat(i, 1), m = R.root; R.mat.userData.lamp.value.setRGB(0.3, 0.26, 0.2); R.mat.userData.moon.value = 0.3; m.position.set(q.x, 0, q.z); m.rotation.y = -openWay(q.x, q.z, 1.57 - q.ry + (i % 3 - 1) * 0.6, (x, z) => world.free(world.cell(x, z))); scene.add(m); return { m, R, sk: 1, x: q.x, z: q.z, hx: q.x, hz: q.z, yaw: -m.rotation.y, v: 0, go: 0, rest: 9, look: 0 }; }), paws = (x, z) => street(x, z) && world.free(world.cell(x, z));
   const ML = map.lamps.filter(l => l.kind === 'street' || l.kind === 'lantern').slice(0, 30), mp = new Float32Array(ML.length * 6), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); const moths = new THREE.Points(mg, mothMat(mg, ML.length * 2, i => ML[i >> 1].kind === 'street')); moths.frustumCulled = false; scene.add(moths);
-  const api = { fronts: slots, lit: glowW.length, plates: Math.min(26, plates.length), cats: cats.length, catL: cats, onCat: null,
+  const panes = litPanes(map, scene), farL = farLight(map, scene);
+  const api = { fronts: slots, panes, lit: glowW.length, plates: Math.min(26, plates.length), cats: cats.length, catL: cats, onCat: null,
     tick(dt, t, px, pz) {
+      panes.tick(t); farL.tick(t, px, pz);
       const f = 0.74 + 0.07 * Math.sin(t * 9) * Math.sin(t * 3.7); wm[1].color.setRGB(0.78 * f, 0.54 * f, 0.23 * f); wm[2].color.setRGB(0.3 + 0.12 * Math.sin(t * 7.3) * Math.sin(t * 2.9), 0.42 + 0.14 * Math.sin(t * 5.1), 0.7 + 0.1 * Math.sin(t * 11));
       for (const c of cats) {
         const d = Math.hypot(px - c.x, pz - c.z); if (d > 45) { c.m.visible = false; if (Math.hypot(px - c.hx, pz - c.hz) > 30) { c.x = c.hx; c.z = c.hz; c.v = c.go = 0; c.m.position.set(c.x, 0, c.z); } continue; }
@@ -1420,6 +1444,7 @@ export function buildDetails(map, world, scene, LOS) {
       }
       moths.material.userData.T.uT.value = t % 1000; for (let i = 0; i < ML.length * 2; i++) { const l = ML[i >> 1], a = t * (2.1 + (i % 5) * 0.7) + i * 2.4, rr = 0.28 + 0.2 * Math.sin(t * 1.3 + i); mp[i * 3] = l.x + Math.cos(a) * rr; mp[i * 3 + 1] = l.y - 0.15 + Math.sin(a * 1.7 + i) * 0.18; mp[i * 3 + 2] = l.z + Math.sin(a) * rr; } mg.attributes.position.needsUpdate = true;
     } };
+  for (const q of map.boards || []) signs.push({ x: q.q[0], y: q.q[1], z: q.q[2], ry: q.ry, t: q.t });
   // ----- shop signs
   for (const q of signs) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.5), new THREE.MeshBasicMaterial({ map: textTex(q.t, { w: 304, h: 80, size: 50, col: '#d8cfb4', bg: ['#23364a', '#4a2a22', '#2c3a2a', '#3a3222'][signs.indexOf(q) % 4], font: 'Georgia, serif' }), color: 0x4a4a4a })); m.position.set(q.x, q.y, q.z); m.rotation.y = q.ry; scene.add(m); }
   // ----- wires across the alleys, with a string of bulbs that comes on with the power
